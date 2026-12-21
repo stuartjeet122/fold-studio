@@ -187,6 +187,11 @@
     .segmented { display: flex; gap: 3px; background: #f3f3ee; border-radius: 8px; padding: 3px; }
     .segmented button { flex: 1; border: 0; background: transparent; height: 27px; border-radius: 6px; font-size: 9px; color: #85877f; }
     .segmented button.active { background: white; color: #3b5741; box-shadow: 0 1px 3px #00000012; font-weight: 600; }
+    .side-selector { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; margin-bottom: 10px; background: #f3f3ee; border-radius: 9px; }
+    .side-tab { min-width: 0; min-height: 38px; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 9px; border: 1px solid transparent; border-radius: 7px; background: transparent; text-align: left; }
+    .side-tab > span { font-size: 10px; font-weight: 600; }
+    .side-tab small { color: #92958b; font-size: 8px; white-space: nowrap; }
+    .side-tab.active { border-color: #e4e6dc; background: white; color: #355d4b; box-shadow: 0 1px 3px #00000012; }
     .panel-selector { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
     .panel-chip { flex: 0 0 auto; border: 1px solid #e6e7df; background: white; border-radius: 7px; padding: 6px 9px; font-size: 9px; color: #777a72; }
     .panel-chip.active { color: var(--green); background: #eef3eb; border-color: #bfd0ba; font-weight: 600; }
@@ -400,6 +405,10 @@
         </section>
         <section class="section">
           <div class="section-heading"><h2>Panel artwork</h2><span id="panelCountLabel">3 panels</span></div>
+          <div class="side-selector" role="group" aria-label="Choose card side for artwork">
+            <button type="button" class="side-tab active" data-side="front" aria-pressed="true"><span>Front</span><small>0 of 3 panels</small></button>
+            <button type="button" class="side-tab" data-side="back" aria-pressed="false"><span>Back</span><small>0 of 3 panels</small></button>
+          </div>
           <div id="panelSelector" class="panel-selector"></div>
           <input id="imageInput" type="file" accept="image/*" multiple>
           <input id="projectInput" type="file" accept="application/json,.json" hidden>
@@ -412,7 +421,7 @@
             <div class="secondary-actions"><button id="replaceBtn" class="button">Replace image</button><button id="removeImageBtn" class="button danger">Remove</button></div>
           </div>
           <div id="assetLibrary"></div>
-          <p class="hint">Tip: Select a panel, then drag its image in the preview to adjust the crop.</p>
+          <p class="hint">Front and back artwork are separate. Switch sides, then select a panel to add its image. Drag an image in the preview to adjust the crop.</p>
         </section>
         <section class="section">
           <div class="section-heading"><h2>Text layers</h2><button id="addTextBtn" class="add-small" title="Add text to this panel" aria-label="Add text to this panel">+</button></div>
@@ -508,6 +517,13 @@
       function activeImages(p) { return p.back ? p.backImages : p.images; }
       function activeTexts(p) { return p.back ? p.backTexts : p.frontTexts; }
       function activeColors(p) { return p.back ? p.backColors : p.frontColors; }
+      function setCardSide(back) {
+        const p = current();
+        if (p.back === back) return;
+        p.back = back;
+        render();
+        save(false);
+      }
       function clamp(value, min, max) { return Math.min(max, Math.max(min, value)); }
       function normalizeTextPanels(panels, count) {
         const source = Array.isArray(panels) ? panels : [];
@@ -630,6 +646,9 @@
         els.panels.dataset.foldStyle = p.foldStyle;
         els.card.classList.toggle("folded", p.folded === true);
         els.card.classList.toggle("face-back", p.back === true);
+        const flipLabel = p.back ? "Show front of card" : "Show back of card";
+        $("#flipBtn").title = flipLabel;
+        $("#flipBtn").setAttribute("aria-label", flipLabel);
         $("#foldBtn span").textContent = p.folded ? "Unfold card" : "Show folds";
         els.card.style.setProperty("--rotation-x", (p.rotationX == null ? 7 : p.rotationX) + "deg");
         els.card.style.setProperty("--rotation-y", (p.rotationY == null ? -12 : p.rotationY) + "deg");
@@ -821,6 +840,13 @@
       });
       function renderPanelSettings(p) {
         els.panelSelector.innerHTML = "";
+        document.querySelectorAll(".side-tab").forEach((button) => {
+          const back = button.dataset.side === "back";
+          const images = back ? p.backImages : p.images;
+          button.classList.toggle("active", back === p.back);
+          button.setAttribute("aria-pressed", String(back === p.back));
+          button.querySelector("small").textContent = images.filter((image) => image && image.src).length + " of " + p.count + " panels";
+        });
         for (let i = 0; i < p.count; i++) {
           const button = document.createElement("button");
           button.className = "panel-chip" + (i === p.selected ? " active" : "");
@@ -1374,6 +1400,7 @@
         document.querySelectorAll(".layout-choice").forEach((item) => item.classList.toggle("active", item === button));
         changed();
       }));
+      document.querySelectorAll(".side-tab").forEach((button) => button.addEventListener("click", () => setCardSide(button.dataset.side === "back")));
       $("#panelMinus").addEventListener("click", () => setPanelCount(-1));
       $("#panelPlus").addEventListener("click", () => setPanelCount(1));
       $("#foldStyle").addEventListener("change", () => { current().foldStyle = $("#foldStyle").value; changed(); });
@@ -1382,7 +1409,7 @@
         $("#foldBtn span").textContent = current().folded ? "Unfold card" : "Show folds";
         changed();
       });
-      $("#flipBtn").addEventListener("click", () => { current().back = !current().back; render(); });
+      $("#flipBtn").addEventListener("click", () => setCardSide(!current().back));
       $("#zoomIn").addEventListener("click", () => { zoom = clamp(zoom + .1, .7, 1.5); render(); });
       $("#zoomOut").addEventListener("click", () => { zoom = clamp(zoom - .1, .7, 1.5); render(); });
       $("#resetView").addEventListener("click", () => {
@@ -1393,6 +1420,7 @@
         current().rotationY = -12;
         $("#foldBtn span").textContent = "Show folds";
         render();
+        save(false);
       });
       $("#uploadBtn").addEventListener("click", uploadImage);
       $("#replaceBtn").addEventListener("click", uploadImage);
