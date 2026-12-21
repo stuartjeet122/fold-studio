@@ -1,0 +1,23 @@
+services:
+  fold-studio:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: fold-studio:latest
+    init: true
+    restart: unless-stopped
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "4173"
+    ports:
+      - "${FOLD_STUDIO_PORT:-4173}:4173"
+    volumes:
+      - fold-studio-data:/app/data
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+volumes:
+  fold-studio-data:
+    name: fold-studio-data

@@ -1,0 +1,1429 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f4f0">
+  <title>Fold Studio — Card designer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #20231f;
+      --muted: #898c83;
+      --line: #e8e8e1;
+      --paper: #fffefa;
+      --canvas: #f5f4f0;
+      --green: #355d4b;
+      --green-dark: #244535;
+      --lime: #d7ed9b;
+      --shadow: 0 18px 55px rgba(34, 41, 32, .11);
+      font-family: "DM Sans", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; background: var(--canvas); color: var(--ink); }
+    button, input, select { font: inherit; }
+    button { color: inherit; cursor: pointer; }
+    .app-shell { min-height: 100vh; display: flex; flex-direction: column; }
+    .topbar {
+      height: 72px; display: flex; align-items: center; justify-content: space-between;
+      padding: 0 30px; background: var(--paper); border-bottom: 1px solid var(--line); z-index: 4;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; font: 800 17px Manrope, sans-serif; letter-spacing: -.7px; }
+    .brand-mark { width: 31px; height: 31px; border-radius: 10px; background: var(--green); color: white; display: grid; place-items: center; }
+    .brand-mark svg { width: 17px; }
+    .top-center { display: flex; align-items: center; gap: 10px; }
+    .project-name { border: 0; background: transparent; padding: 8px; width: min(250px, 30vw); text-align: center; font-weight: 600; color: #4c5049; outline: none; }
+    .saved-status { color: var(--muted); font-size: 11px; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .saved-status:before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #68a678; }
+    .top-actions { display: flex; align-items: center; gap: 9px; }
+    .button { border: 1px solid var(--line); background: white; height: 38px; border-radius: 9px; padding: 0 14px; font-weight: 600; font-size: 12px; display: inline-flex; gap: 8px; align-items: center; justify-content: center; transition: .18s ease; }
+    .button:hover { border-color: #b7c8bb; transform: translateY(-1px); }
+    .button svg { width: 15px; height: 15px; }
+    .button.primary { background: var(--green); border-color: var(--green); color: white; }
+    .button.primary:hover { background: var(--green-dark); }
+    .button.icon-only { padding: 0; width: 38px; }
+
+    .main-layout { flex: 1; min-height: 0; display: grid; grid-template-columns: 220px minmax(360px, 1fr) 318px; }
+    .library { background: #fbfaf7; border-right: 1px solid var(--line); padding: 25px 16px; }
+    .eyebrow { color: #999b92; letter-spacing: 1.25px; font-size: 9px; font-weight: 700; text-transform: uppercase; }
+    .library-head { display: flex; align-items: center; justify-content: space-between; padding: 0 6px 15px; }
+    .add-small { border: 0; background: #eaf0e8; width: 27px; height: 27px; border-radius: 8px; display: grid; place-items: center; color: var(--green); }
+    .add-small svg { width: 15px; }
+    .project-list { display: grid; gap: 7px; }
+    .project-item { text-align: left; width: 100%; background: transparent; border: 1px solid transparent; border-radius: 11px; padding: 9px; display: flex; gap: 10px; align-items: center; }
+    .project-item:hover { background: #f2f1eb; }
+    .project-item.active { background: #eef1e8; border-color: #e2e8da; }
+    .project-thumb { width: 43px; height: 36px; border-radius: 6px; display: grid; place-items: center; overflow: hidden; background: #e5e2d9; color: #6c7565; flex: 0 0 auto; }
+    .project-thumb svg { width: 20px; }
+    .project-meta { min-width: 0; }
+    .project-meta b { display: block; font-size: 11px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .project-meta span { font-size: 9px; color: var(--muted); margin-top: 3px; display: block; }
+    .library-note { position: absolute; bottom: 20px; width: 180px; line-height: 1.6; font-size: 10px; color: #999b92; }
+
+    .workspace { min-width: 0; background: #f5f4f0; display: flex; flex-direction: column; overflow: hidden; }
+    .workspace-toolbar { height: 58px; flex: 0 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 0 25px; border-bottom: 1px solid #eae9e3; }
+    .breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 11px; color: #85877f; }
+    .breadcrumb strong { color: #444840; font-weight: 600; }
+    .toolbar-group { display: flex; gap: 6px; align-items: center; }
+    .tool-btn { border: 0; background: transparent; color: #71756d; width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; }
+    .tool-btn:hover { background: #eae9e3; color: var(--ink); }
+    .tool-btn svg { width: 16px; height: 16px; }
+    .tool-btn:disabled { opacity: .35; cursor: default; }
+    .zoom-label { font-size: 10px; color: #74776f; min-width: 32px; text-align: center; }
+    .stage {
+      min-height: 390px; flex: 1; position: relative; display: grid; place-items: center; overflow: hidden;
+      isolation: isolate; background-color: #f1f0eb;
+      background-image: radial-gradient(ellipse at 50% 43%, rgba(255,255,255,.92), rgba(255,255,255,.24) 46%, transparent 74%), radial-gradient(#d8d8d0 .7px, transparent .7px);
+      background-size: 100% 100%, 22px 22px;
+    }
+    .stage::before { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 48%, rgba(54,58,47,.055) 100%); }
+    .stage-caption { position: absolute; z-index: 1; left: 26px; top: 23px; max-width: calc(100% - 52px); font-size: 10px; color: #9a9c95; letter-spacing: .2px; }
+    .scene { position: relative; z-index: 1; perspective: 1300px; width: min(88%, 760px); height: min(66vh, 500px); min-height: 280px; display: grid; place-items: center; }
+    .scene::before { content: ""; position: absolute; left: 13%; right: 13%; bottom: 10%; height: 15%; border-radius: 50%; background: radial-gradient(ellipse, rgba(54,57,46,.18), rgba(54,57,46,.07) 42%, transparent 72%); transform: translateY(40%); pointer-events: none; }
+    .card-3d {
+      --card-ratio: 1.48;
+      position: relative; width: min(100%, calc(min(66vh, 500px) * var(--card-ratio)));
+      aspect-ratio: var(--card-ratio); transform-style: preserve-3d; touch-action: none;
+      transform: rotateX(var(--rotation-x, 7deg)) rotateY(var(--rotation-y, -12deg)) scale(var(--zoom, 1));
+      transition: transform .55s cubic-bezier(.2,.8,.2,1);
+    }
+    .card-3d::before {
+      content: ""; position: absolute; z-index: 0; inset: 3px -4px -5px 3px; border-radius: 6px;
+      background: linear-gradient(145deg, #d8d3c8, #f3efe6 46%, #cfc8ba);
+      box-shadow: 0 28px 42px rgba(45,48,39,.2); transform: translate3d(3px, 5px, -3px); pointer-events: none;
+    }
+    .card-3d.is-orbiting { transition: none; will-change: transform; }
+    .card-3d.folded { transform: rotateX(var(--rotation-x, 7deg)) rotateY(calc(var(--rotation-y, -12deg) - 10deg)) scale(var(--zoom, 1)); }
+    .card-3d.face-back { transform: rotateX(var(--rotation-x, 7deg)) rotateY(calc(var(--rotation-y, -12deg) + 180deg)) scale(var(--zoom, 1)); }
+    .card-3d.face-back.folded { transform: rotateX(var(--rotation-x, 7deg)) rotateY(calc(var(--rotation-y, -12deg) + 170deg)) scale(var(--zoom, 1)); }
+    .card-panels { position: absolute; z-index: 1; inset: 0; display: flex; transform-style: preserve-3d; }
+    .card-panels.vertical { flex-direction: row; }
+    .card-panels.horizontal { flex-direction: column; }
+    .card-panel {
+      position: relative; flex: 1 1 0; min-width: 0; min-height: 0; overflow: hidden;
+      background-color: #ebe8de; background-image: linear-gradient(135deg, rgba(255,255,255,.58), transparent 53%);
+      border: 1px solid rgba(77,81,69,.15); box-shadow: inset 0 1px rgba(255,255,255,.72), inset 0 -1px rgba(72,66,50,.045);
+      transform-style: preserve-3d; transition: transform .65s cubic-bezier(.2,.8,.2,1), background-color .2s;
+    }
+    .card-panel::after { content: ""; position: absolute; z-index: 2; inset: 0; pointer-events: none; background: linear-gradient(110deg, rgba(255,255,255,.12), transparent 28%, transparent 78%, rgba(74,65,48,.035)); }
+    .card-panel:first-child { border-radius: 4px 0 0 4px; }
+    .card-panels.horizontal .card-panel:first-child { border-radius: 4px 4px 0 0; }
+    .card-panel:last-child { border-radius: 0 4px 4px 0; }
+    .card-panels.horizontal .card-panel:last-child { border-radius: 0 0 4px 4px; }
+    .card-panel.selected { outline: 2px solid #718c69; outline-offset: -2px; z-index: 2; }
+    .card-panel img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; user-select: none; }
+    .card-text {
+      position: absolute; z-index: 4; max-width: 90%; min-width: 20px; padding: 3px 5px;
+      color: #29372d; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.15;
+      text-align: center; transform: translate(-50%, -50%); touch-action: none; cursor: move;
+      user-select: none; pointer-events: auto;
+    }
+    .card-text.selected { outline: 1px dashed #527256; outline-offset: 3px; }
+    .card-panel .empty-panel { position: absolute; z-index: 1; inset: 0; display: grid; align-content: center; justify-items: center; color: #92958b; font-size: 8px; letter-spacing: .08em; text-align: center; text-transform: uppercase; pointer-events: none; }
+    .empty-panel span { display: block; margin-top: 8px; }
+    .empty-panel svg { width: 28px; height: 28px; padding: 5px; display: block; margin: auto; border: 1px solid rgba(112,119,103,.18); border-radius: 9px; background: rgba(255,255,255,.38); opacity: .8; }
+    .fold-seam { position: absolute; z-index: 3; pointer-events: none; opacity: .46; }
+    .card-panels.vertical .fold-seam { right: -1px; top: 0; bottom: 0; width: 2px; background: linear-gradient(90deg, rgba(54,50,37,.35), rgba(255,255,255,.8)); }
+    .card-panels.horizontal .fold-seam { bottom: -1px; left: 0; right: 0; height: 2px; background: linear-gradient(180deg, rgba(54,50,37,.35), rgba(255,255,255,.8)); }
+    .card-panels.vertical .card-panel.fold-right { transform-origin: left center; transform: rotateY(-24deg); }
+    .card-panels.vertical .card-panel.fold-left { transform-origin: right center; transform: rotateY(24deg); }
+    .card-panels.horizontal .card-panel.fold-right { transform-origin: center top; transform: rotateX(22deg); }
+    .card-panels.horizontal .card-panel.fold-left { transform-origin: center bottom; transform: rotateX(-22deg); }
+    .card-panels[data-fold-style="roll"].vertical .card-panel.fold-right { transform: rotateY(-38deg); }
+    .card-panels[data-fold-style="roll"].vertical .card-panel.fold-left { transform: rotateY(38deg); }
+    .card-panels[data-fold-style="roll"].horizontal .card-panel.fold-right { transform: rotateX(36deg); }
+    .card-panels[data-fold-style="roll"].horizontal .card-panel.fold-left { transform: rotateX(-36deg); }
+    .card-panels[data-fold-style="half"].vertical .card-panel.fold-right { transform: rotateY(-50deg); }
+    .card-panels[data-fold-style="half"].vertical .card-panel.fold-left { transform: rotateY(50deg); }
+    .card-panels[data-fold-style="half"].horizontal .card-panel.fold-right { transform: rotateX(48deg); }
+    .card-panels[data-fold-style="half"].horizontal .card-panel.fold-left { transform: rotateX(-48deg); }
+    .fold-overlay { position: absolute; inset: 0; border: 1px dashed rgba(59,76,58,.33); pointer-events: none; }
+    .stage-bottom { position: absolute; z-index: 1; bottom: 21px; display: flex; align-items: center; gap: 9px; }
+    .stage-pill { background: rgba(255,255,255,.86); border: 1px solid #e9e8e1; border-radius: 20px; padding: 7px 12px; display: flex; align-items: center; gap: 7px; font-size: 9px; color: #6f726a; box-shadow: 0 3px 12px rgba(30,35,28,.04); }
+    .stage-pill svg { width: 13px; height: 13px; }
+    .fold-toggle { background: var(--green); color: white; border: 0; border-radius: 9px; padding: 9px 14px; display: flex; gap: 8px; align-items: center; font-size: 10px; font-weight: 600; box-shadow: 0 4px 12px rgba(41,77,55,.2); }
+    .fold-toggle svg { width: 14px; height: 14px; }
+    .fold-guide { position: absolute; z-index: 1; right: 22px; bottom: 23px; display: flex; align-items: center; gap: 7px; font-size: 9px; color: #9a9c95; }
+    .fold-guide i { display: block; width: 17px; border-top: 1px dashed #a8aa9f; }
+
+    .inspector { background: var(--paper); border-left: 1px solid var(--line); overflow-y: auto; padding: 22px 19px 30px; }
+    .inspector-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 19px; }
+    .inspector-title h1 { font: 700 15px Manrope, sans-serif; margin: 0; letter-spacing: -.4px; }
+    .more-btn { background: transparent; border: 0; color: #8d8f87; padding: 4px; display: grid; place-items: center; }
+    .more-btn svg { width: 17px; }
+    .section { border-top: 1px solid #edede7; padding: 17px 0; }
+    .section:first-of-type { border-top: 0; padding-top: 0; }
+    .section-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .section-heading h2 { margin: 0; font-size: 11px; font-weight: 700; }
+    .section-heading span { font-size: 9px; color: #999b92; }
+    .form-label { display: block; font-size: 9px; color: #777a72; margin-bottom: 6px; font-weight: 600; }
+    .dimension-row { display: grid; grid-template-columns: 1fr 1fr 90px; gap: 8px; }
+    .field { width: 100%; height: 36px; border: 1px solid #e7e7e0; border-radius: 8px; padding: 0 9px; background: #fff; outline: none; font-size: 11px; color: #34372f; }
+    .field:focus { border-color: #a7b9a2; box-shadow: 0 0 0 3px rgba(93,126,92,.09); }
+    select.field { cursor: pointer; }
+    .field-wrap + .field-wrap { margin-top: 11px; }
+    .layout-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .layout-choice { border: 1px solid #e8e8e2; background: white; height: 54px; border-radius: 9px; display: flex; align-items: center; gap: 10px; padding: 0 10px; text-align: left; }
+    .layout-choice.active { border-color: #779377; background: #f2f6ef; }
+    .layout-icon { width: 27px; height: 24px; display: flex; gap: 2px; }
+    .layout-icon i { flex: 1; border: 1px solid #aeb9a7; background: #e5ebdf; border-radius: 2px; }
+    .layout-icon.horizontal { flex-direction: column; }
+    .layout-icon.horizontal i { border-color: #c2b9a7; background: #eee8dd; }
+    .layout-choice b { font-size: 10px; display: block; }
+    .layout-choice small { color: #999b92; font-size: 8px; display: block; margin-top: 3px; }
+    .fold-select-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stepper { display: flex; height: 36px; border: 1px solid #e7e7e0; border-radius: 8px; align-items: center; justify-content: space-between; overflow: hidden; }
+    .stepper button { width: 32px; height: 100%; border: 0; background: #fafaf7; color: #686b63; font-size: 17px; }
+    .stepper button:hover { background: #f0f2ec; }
+    .stepper strong { font-size: 11px; font-weight: 600; }
+    .fold-directions { margin-top: 12px; }
+    .direction-list { display: grid; gap: 6px; }
+    .direction-item { min-height: 35px; display: flex; align-items: center; justify-content: space-between; padding: 0 9px; background: #fafaf7; border: 1px solid #eeeeea; border-radius: 7px; font-size: 9px; color: #686b63; }
+    .direction-item select { border: 0; background: transparent; color: #435c47; font-size: 9px; outline: none; font-weight: 600; cursor: pointer; }
+    .segmented { display: flex; gap: 3px; background: #f3f3ee; border-radius: 8px; padding: 3px; }
+    .segmented button { flex: 1; border: 0; background: transparent; height: 27px; border-radius: 6px; font-size: 9px; color: #85877f; }
+    .segmented button.active { background: white; color: #3b5741; box-shadow: 0 1px 3px #00000012; font-weight: 600; }
+    .panel-selector { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+    .panel-chip { flex: 0 0 auto; border: 1px solid #e6e7df; background: white; border-radius: 7px; padding: 6px 9px; font-size: 9px; color: #777a72; }
+    .panel-chip.active { color: var(--green); background: #eef3eb; border-color: #bfd0ba; font-weight: 600; }
+    .upload-box { width: 100%; border: 1px dashed #cfd3c8; background: #fafbf8; border-radius: 9px; padding: 15px 10px; text-align: center; color: #6e766a; }
+    .upload-box:hover, .upload-box.drag-over { border-color: #6d8d6c; background: #edf4e9; }
+    .card-panel.drag-over { outline: 3px solid #779377; outline-offset: -4px; background-color: #e5eee0; }
+    .upload-box svg { width: 19px; display: block; margin: 0 auto 6px; color: #68816a; }
+    .upload-box b { display: block; font-size: 10px; }
+    .upload-box span { display: block; font-size: 8px; color: #a0a299; margin-top: 4px; }
+    .asset-library { display: flex; gap: 7px; overflow-x: auto; margin-top: 11px; padding-bottom: 4px; }
+    .asset-thumb { width: 46px; height: 42px; flex: 0 0 auto; border: 1px solid #e1e3dc; background: #f7f7f2; border-radius: 6px; padding: 2px; overflow: hidden; }
+    .asset-thumb:hover { border-color: #779377; }
+    .asset-thumb img { width: 100%; height: 100%; object-fit: cover; border-radius: 3px; }
+    .text-layer-list { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 10px; }
+    .text-chip { flex: 0 0 auto; max-width: 125px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 1px solid #e6e7df; background: white; border-radius: 7px; padding: 6px 9px; font-size: 9px; color: #777a72; }
+    .text-chip.active { color: var(--green); background: #eef3eb; border-color: #bfd0ba; font-weight: 600; }
+    .text-content { min-height: 58px; resize: vertical; padding: 8px 9px; }
+    .text-controls-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .color-field { padding: 3px; cursor: pointer; }
+    .checkbox-row { display: flex; align-items: center; gap: 8px; margin: 10px 0; color: #777a72; font-size: 9px; }
+    .checkbox-row input { accent-color: var(--green); }
+    .library-actions { display: flex; gap: 5px; margin-top: 11px; }
+    .library-actions .button { flex: 1; padding: 0 7px; height: 30px; font-size: 9px; }
+    .template-callout { display: flex; gap: 8px; align-items: end; }
+    .template-callout select { flex: 1; }
+    .template-callout .button { height: 36px; padding: 0 9px; font-size: 9px; }
+    .image-options { margin-top: 12px; }
+    .range-row { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+    .range-row label { font-size: 9px; color: #777a72; }
+    .range-row output { font-size: 9px; color: #686b63; min-width: 30px; text-align: right; }
+    input[type="range"] { width: 100%; accent-color: var(--green); height: 14px; }
+    .range-control { flex: 1; margin: 0 9px; }
+    .fit-select { margin-top: 11px; }
+    .secondary-actions { display: flex; gap: 8px; margin-top: 11px; }
+    .secondary-actions .button { flex: 1; height: 32px; font-size: 9px; padding: 0 7px; }
+    .hint { margin: 10px 0 0; font-size: 8px; color: #a0a299; line-height: 1.5; }
+    .danger { color: #a3554d !important; }
+    .hidden { display: none !important; }
+    #imageInput { display: none; }
+    .toast { position: fixed; bottom: 22px; left: 50%; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; z-index: 10; background: #283e31; color: white; padding: 10px 15px; border-radius: 9px; font-size: 11px; transition: .25s ease; box-shadow: var(--shadow); }
+    .toast.visible { transform: translate(-50%, 0); opacity: 1; }
+
+    .print-root { display: none; }
+    @media print {
+      @page { margin: 0; }
+      body { background: white; }
+      .app-shell { display: none !important; }
+      .print-root { display: block; }
+      .print-sheet { display: block; position: relative; width: 100%; height: 100%; padding: 0; overflow: hidden; page-break-after: always; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      .print-sheet:last-child { page-break-after: auto; }
+      .print-grid { display: grid; position: absolute; }
+      .print-panel { min-width: 0; min-height: 0; overflow: visible; position: relative; background: white; }
+      .print-grid.vertical .print-panel:not(:last-child) { border-right: .15mm dashed #aaa; }
+      .print-grid.horizontal .print-panel:not(:last-child) { border-bottom: .15mm dashed #aaa; }
+      .print-panel img { position: absolute; display: block; object-fit: cover; }
+      .print-panel img.contain { object-fit: contain; }
+      .print-text { position: absolute; z-index: 2; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.15; transform: translate(-50%, -50%); }
+      .crop-marks { position: absolute; inset: 0; pointer-events: none; }
+      .crop-corner { position: absolute; }
+      .crop-corner i, .crop-corner b { display: block; position: absolute; background: #333; }
+      .crop-corner i { width: 4mm; height: .15mm; }
+      .crop-corner b { width: .15mm; height: 4mm; }
+      .crop-corner.tl { left: var(--trim-left); top: var(--trim-top); }
+      .crop-corner.tr { left: calc(var(--trim-left) + var(--trim-width)); top: var(--trim-top); }
+      .crop-corner.bl { left: var(--trim-left); top: calc(var(--trim-top) + var(--trim-height)); }
+      .crop-corner.br { left: calc(var(--trim-left) + var(--trim-width)); top: calc(var(--trim-top) + var(--trim-height)); }
+      .crop-corner.tl i, .crop-corner.bl i { right: 1mm; }
+      .crop-corner.tr i, .crop-corner.br i { left: 1mm; }
+      .crop-corner.tl b, .crop-corner.tr b { bottom: 1mm; }
+      .crop-corner.bl b, .crop-corner.br b { top: 1mm; }
+    }
+
+    @media (max-width: 1100px) {
+      .main-layout { grid-template-columns: 184px minmax(300px, 1fr) 292px; }
+      .library { padding-left: 12px; padding-right: 12px; }
+      .inspector { padding-left: 15px; padding-right: 15px; }
+      .scene { width: 84%; }
+    }
+    @media (max-width: 850px) {
+      .topbar { height: 62px; padding: 0 15px; }
+      .main-layout { grid-template-columns: minmax(0, 1fr) 290px; grid-template-rows: auto minmax(0, 1fr); }
+      .library { grid-column: 1 / -1; grid-row: 1; display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-right: 0; border-bottom: 1px solid var(--line); overflow-x: auto; }
+      .library-head { flex: 0 0 auto; padding: 0; gap: 8px; }
+      .project-list { display: flex; gap: 5px; width: max-content; }
+      .project-item { width: auto; flex: 0 0 auto; padding: 5px 8px; }
+      .project-thumb { width: 34px; height: 29px; }
+      .library-note { display: none; }
+      .workspace { grid-column: 1; grid-row: 2; }
+      .inspector { grid-column: 2; grid-row: 2; }
+      .workspace-toolbar { padding: 0 12px; }
+      .breadcrumb { min-width: 0; overflow: hidden; }
+      .breadcrumb strong { max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .toolbar-group { flex: 0 0 auto; gap: 1px; }
+      .scene { width: 90%; }
+      .stage-caption { left: 15px; }
+    }
+    @media (max-width: 620px) {
+      .topbar { height: 58px; }
+      .brand { font-size: 15px; gap: 7px; }
+      .brand-mark { width: 28px; height: 28px; }
+      .top-center { display: none; }
+      .top-actions { gap: 6px; }
+      .top-actions .button { height: 34px; padding: 0 9px; font-size: 10px; }
+      .top-actions .button.icon-only { width: 34px; }
+      .main-layout { display: flex; flex-direction: column; }
+      .library { padding: 8px 12px; }
+      .project-list { flex: 0 0 auto; }
+      .workspace { flex: 0 0 auto; }
+      .workspace-toolbar { height: 48px; padding: 0 8px; }
+      .tool-btn { width: 27px; height: 29px; }
+      .zoom-label { min-width: 27px; }
+      .breadcrumb { font-size: 10px; }
+      .stage { min-height: 340px; height: 45vh; max-height: 460px; }
+      .scene { height: 250px; min-height: 220px; width: 86%; }
+      .card-3d { width: min(100%, 390px); }
+      .stage-caption { top: 15px; font-size: 9px; }
+      .fold-guide { display: none; }
+      .stage-bottom { bottom: 13px; }
+      .inspector { border-left: 0; border-top: 1px solid var(--line); overflow: visible; padding: 18px 17px 30px; }
+      .inspector-title { margin-bottom: 15px; }
+      .section { padding: 14px 0; }
+      .project-name { display: none; }
+      .saved-status { font-size: 9px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Fold Studio home">
+        <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6.5 12 3l8 3.5v11L12 21l-8-3.5v-11Z"/><path d="m4 6.5 8 4 8-4M12 10.5V21m-4-15v11"/></svg></span>
+        fold<span style="font-weight:500;color:#71806e">studio</span>
+      </a>
+      <div class="top-center">
+        <input id="projectName" class="project-name" aria-label="Project name" value="Sunday in the garden">
+        <span class="saved-status">Saved</span>
+      </div>
+      <div class="top-actions">
+        <button id="duplicateBtn" class="button icon-only" title="Duplicate card" aria-label="Duplicate card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button>
+        <button id="exportBtn" class="button primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m-5-5 5 5 5-5M4 18v3h16v-3"/></svg>Export PDF</button>
+      </div>
+    </header>
+
+    <main class="main-layout">
+      <aside class="library">
+        <div class="library-head"><span class="eyebrow">Your projects</span><button id="newCardBtn" class="add-small" title="New card" aria-label="New card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></button></div>
+        <div class="library-actions">
+          <button id="shareBtn" class="button">Share</button>
+          <button id="downloadProjectBtn" class="button">Download</button>
+          <button id="importProjectBtn" class="button">Import</button>
+        </div>
+        <div id="projectList" class="project-list"></div>
+        <div class="library-note">Your designs are saved on this device, ready whenever inspiration strikes.</div>
+      </aside>
+
+      <section class="workspace" aria-label="Card preview workspace">
+        <div class="workspace-toolbar">
+          <div class="breadcrumb"><span>Cards</span><span>›</span><strong id="crumbName">Sunday in the garden</strong></div>
+          <div class="toolbar-group">
+            <button id="undoBtn" class="tool-btn" title="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 14 4 9l5-5"/><path d="M4 9h9a7 7 0 0 1 0 14h-2"/></svg></button>
+            <button id="redoBtn" class="tool-btn" title="Redo (Ctrl+Y)" aria-label="Redo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m15 14 5-5-5-5"/><path d="M20 9h-9a7 7 0 0 0 0 14h2"/></svg></button>
+            <button id="flipBtn" class="tool-btn" title="Flip card" aria-label="Flip card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 8h14l-3-3m7 11H7l3 3"/><path d="M17 5l3 3-3 3M7 13l-3 3 3 3"/></svg></button>
+            <button id="zoomOut" class="tool-btn" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="M16 16l5 5M8 11h6"/></svg></button>
+            <span id="zoomLabel" class="zoom-label">100%</span>
+            <button id="zoomIn" class="tool-btn" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="M16 16l5 5M8 11h6m-3-3v6"/></svg></button>
+            <button id="resetView" class="tool-btn" title="Reset view" aria-label="Reset view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 11a8 8 0 1 1 2.3 5.7M4 5v6h6"/></svg></button>
+          </div>
+        </div>
+        <div class="stage">
+          <div class="stage-caption">LIVE PREVIEW <span style="padding:0 5px">·</span> DRAG TO REPOSITION <span style="padding:0 4px">·</span> SHIFT + DRAG TO ROTATE</div>
+          <div class="scene">
+            <div id="card3d" class="card-3d">
+              <div id="cardPanels" class="card-panels"></div>
+            </div>
+          </div>
+          <div class="stage-bottom">
+            <div class="stage-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 5v14M15 5v14"/></svg><span id="stageSpec">A6 · 3 panels</span></div>
+            <button id="foldBtn" class="fold-toggle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 5h18v14H3zM9 5v14m6-14v14"/></svg><span>Show folds</span></button>
+          </div>
+          <div class="fold-guide"><i></i> Fold lines</div>
+        </div>
+      </section>
+
+      <aside class="inspector">
+        <div class="inspector-title"><h1>Design your card</h1><button id="deleteBtn" class="more-btn" title="Delete this card" aria-label="Delete this card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg></button></div>
+        <section class="section">
+          <div class="section-heading"><h2>Start from a template</h2><span>Creates a new card</span></div>
+          <div class="template-callout"><select id="templateSelect" class="field"><option value="birthday">Bright birthday</option><option value="thankyou">Thank you</option><option value="wedding">Wedding day</option><option value="travel">Travel notes</option><option value="minimal">Quiet minimal</option></select><button id="templateBtn" class="button">Use</button></div>
+        </section>
+        <section class="section">
+          <div class="section-heading"><h2>Card size</h2><span>Finished dimensions</span></div>
+          <div class="dimension-row">
+            <div><label class="form-label" for="cardWidth">Width</label><input id="cardWidth" class="field" type="number" min="1" max="200" step="0.1" value="14.8"></div>
+            <div><label class="form-label" for="cardHeight">Height</label><input id="cardHeight" class="field" type="number" min="1" max="200" step="0.1" value="10.5"></div>
+            <div><label class="form-label" for="unit">Unit</label><select id="unit" class="field"><option value="cm">cm</option><option value="mm">mm</option><option value="in">in</option><option value="px">px</option></select></div>
+          </div>
+          <div class="field-wrap" style="margin-top:11px"><label class="form-label" for="preset">Quick size</label><select id="preset" class="field"><option value="custom">Custom size</option><option value="a6">A6 · 14.8 × 10.5 cm</option><option value="a5">A5 · 21 × 14.8 cm</option><option value="square">Square · 15 × 15 cm</option><option value="letter">US Letter · 11 × 8.5 in</option></select></div>
+        </section>
+        <section class="section">
+          <div class="section-heading"><h2>Fold layout</h2><span>Choose your shape</span></div>
+          <div class="layout-choices">
+            <button class="layout-choice active" data-orientation="vertical"><span class="layout-icon"><i></i><i></i><i></i></span><span><b>Vertical</b><small>Side to side</small></span></button>
+            <button class="layout-choice" data-orientation="horizontal"><span class="layout-icon horizontal"><i></i><i></i><i></i></span><span><b>Horizontal</b><small>Top to bottom</small></span></button>
+          </div>
+          <div class="fold-select-row" style="margin-top:12px">
+            <div><label class="form-label">Number of panels</label><div class="stepper"><button id="panelMinus" aria-label="Remove panel">−</button><strong id="panelCount">3</strong><button id="panelPlus" aria-label="Add panel">+</button></div></div>
+            <div><label class="form-label" for="foldStyle">Fold style</label><select id="foldStyle" class="field"><option value="accordion">Accordion</option><option value="roll">Roll fold</option><option value="half">Half fold</option></select></div>
+          </div>
+          <div class="fold-directions"><label class="form-label">Fold direction</label><div id="directionList" class="direction-list"></div></div>
+        </section>
+        <section class="section">
+          <div class="section-heading"><h2>Panel artwork</h2><span id="panelCountLabel">3 panels</span></div>
+          <div id="panelSelector" class="panel-selector"></div>
+          <input id="imageInput" type="file" accept="image/*" multiple>
+          <input id="projectInput" type="file" accept="application/json,.json" hidden>
+          <button id="uploadBtn" class="upload-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></svg><b id="uploadTitle">Choose an image from your device</b><span>Browse or drop photos here · Multiple images supported</span></button>
+          <div id="imageOptions" class="image-options hidden">
+            <div><label class="form-label">Image fit</label><div id="fitControl" class="segmented"><button data-fit="cover" class="active">Fill</button><button data-fit="contain">Fit</button></div></div>
+            <div class="range-row"><label for="imageScale">Scale</label><div class="range-control"><input id="imageScale" type="range" min="100" max="250" value="100"></div><output id="scaleOutput">100%</output></div>
+            <div class="range-row"><label for="imageX">Horizontal</label><div class="range-control"><input id="imageX" type="range" min="0" max="100" value="50"></div><output id="xOutput">50%</output></div>
+            <div class="range-row"><label for="imageY">Vertical</label><div class="range-control"><input id="imageY" type="range" min="0" max="100" value="50"></div><output id="yOutput">50%</output></div>
+            <div class="secondary-actions"><button id="replaceBtn" class="button">Replace image</button><button id="removeImageBtn" class="button danger">Remove</button></div>
+          </div>
+          <div id="assetLibrary"></div>
+          <p class="hint">Tip: Select a panel, then drag its image in the preview to adjust the crop.</p>
+        </section>
+        <section class="section">
+          <div class="section-heading"><h2>Text layers</h2><button id="addTextBtn" class="add-small" title="Add text to this panel" aria-label="Add text to this panel">+</button></div>
+          <div id="textEditor"></div>
+        </section>
+        <section class="section">
+          <div class="section-heading"><h2>Print-ready PDF</h2><span>Options for print shops</span></div>
+          <div class="dimension-row" style="grid-template-columns:1fr 1fr">
+            <div><label class="form-label" for="bleedAmount">Bleed (mm)</label><input id="bleedAmount" class="field" type="number" min="0" max="10" step="0.5" value="3"></div>
+            <div><label class="form-label" for="pdfSides">Pages</label><select id="pdfSides" class="field"><option value="both">Front + back</option><option value="current">Current side only</option></select></div>
+          </div>
+          <label class="checkbox-row"><input id="cropMarks" type="checkbox" checked> Add crop marks and fold guides</label>
+        </section>
+      </aside>
+    </main>
+  </div>
+  <div id="printRoot" class="print-root" aria-hidden="true"></div>
+  <div id="toast" class="toast" role="status"></div>
+
+  <script>
+    (function () {
+      "use strict";
+      const STORAGE_KEY = "foldstudio.projects.v1";
+      const icons = {
+        card: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg>',
+        image: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg>'
+      };
+      const $ = (selector) => document.querySelector(selector);
+      const els = {
+        projectName: $("#projectName"), projectList: $("#projectList"), crumbName: $("#crumbName"),
+        width: $("#cardWidth"), height: $("#cardHeight"), unit: $("#unit"), preset: $("#preset"),
+        card: $("#card3d"), panels: $("#cardPanels"), panelCount: $("#panelCount"),
+        directionList: $("#directionList"), panelSelector: $("#panelSelector"), panelCountLabel: $("#panelCountLabel"),
+        imageInput: $("#imageInput"), uploadBtn: $("#uploadBtn"), uploadTitle: $("#uploadTitle"), imageOptions: $("#imageOptions"),
+        imageScale: $("#imageScale"), imageX: $("#imageX"), imageY: $("#imageY"),
+        scaleOutput: $("#scaleOutput"), xOutput: $("#xOutput"), yOutput: $("#yOutput"),
+        stageSpec: $("#stageSpec"), zoomLabel: $("#zoomLabel"), toast: $("#toast"), printRoot: $("#printRoot"),
+        assetLibrary: $("#assetLibrary"), textEditor: $("#textEditor"), projectInput: $("#projectInput")
+      };
+      let projects = loadProjects();
+      let activeId = projects[0].id;
+      let zoom = 1;
+      let toastTimer;
+      let drag = null;
+      let orbit = null;
+      let textDrag = null;
+      let remoteStorage = false;
+      let remoteSaveTimer;
+      const historyByProject = new Map();
+      const textFonts = ["Manrope", "DM Sans", "Georgia", "Arial", "Times New Roman", "Courier New"];
+      const unitFactors = { cm: 1, mm: 0.1, in: 2.54, px: 2.54 / 96 };
+
+      function newProject(name) {
+        return {
+          id: "card-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7),
+          name: name || "Untitled card", width: 14.8, height: 10.5, unit: "cm",
+          orientation: "vertical", count: 3, foldStyle: "accordion",
+          directions: ["right", "left"], selected: 0, back: false,
+          images: [null, null, null], backImages: [null, null, null],
+          frontTexts: [[], [], []], backTexts: [[], [], []],
+          frontColors: [], backColors: [], rotationX: 7, rotationY: -12
+        };
+      }
+      function loadProjects() {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+          if (Array.isArray(parsed) && parsed.length) return parsed.map(normalizeProject);
+        } catch (error) {
+          console.warn("Could not read saved card projects.", error);
+        }
+        return [newProject("Sunday in the garden")];
+      }
+      function normalizeProject(project) {
+        const card = Object.assign(newProject(), project);
+        card.count = clamp(parseInt(card.count, 10) || 3, 2, 6);
+        card.images = Array.isArray(card.images) ? card.images : [];
+        card.backImages = Array.isArray(card.backImages) ? card.backImages : [];
+        card.directions = Array.isArray(card.directions) ? card.directions : [];
+        while (card.directions.length < card.count - 1) card.directions.push(card.directions.length % 2 ? "left" : "right");
+        card.directions = card.directions.slice(0, card.count - 1);
+        card.selected = clamp(parseInt(card.selected, 10) || 0, 0, card.count - 1);
+        while (card.images.length < card.count) card.images.push(null);
+        card.images = card.images.slice(0, card.count);
+        while (card.backImages.length < card.count) card.backImages.push(null);
+        card.backImages = card.backImages.slice(0, card.count);
+        card.frontTexts = normalizeTextPanels(card.frontTexts, card.count);
+        card.backTexts = normalizeTextPanels(card.backTexts, card.count);
+        card.frontColors = Array.isArray(card.frontColors) ? card.frontColors : [];
+        card.backColors = Array.isArray(card.backColors) ? card.backColors : [];
+        return card;
+      }
+      function current() { return projects.find((project) => project.id === activeId) || projects[0]; }
+      function activeImages(p) { return p.back ? p.backImages : p.images; }
+      function activeTexts(p) { return p.back ? p.backTexts : p.frontTexts; }
+      function activeColors(p) { return p.back ? p.backColors : p.frontColors; }
+      function clamp(value, min, max) { return Math.min(max, Math.max(min, value)); }
+      function normalizeTextPanels(panels, count) {
+        const source = Array.isArray(panels) ? panels : [];
+        return Array.from({ length: count }, (_, index) => {
+          const items = Array.isArray(source[index]) ? source[index] : [];
+          return items.filter((item) => item && typeof item === "object").map((item) => {
+            const text = Object.assign({
+            id: "text-" + Math.random().toString(36).slice(2, 9),
+            text: "Your message", x: 50, y: 50, font: "Manrope", size: 22,
+            color: "#29372d", align: "center", rotation: 0
+            }, item, { text: String(item.text == null ? "" : item.text) });
+            if (typeof text.id !== "string" || !text.id) text.id = "text-" + Math.random().toString(36).slice(2, 9);
+            text.x = clamp(Number(text.x) || 0, 0, 100);
+            text.y = clamp(Number(text.y) || 0, 0, 100);
+            text.size = clamp(Number(text.size) || 22, 8, 96);
+            text.rotation = clamp(Number(text.rotation) || 0, -180, 180);
+            return text;
+          });
+        });
+      }
+      function historyFor(project) {
+        let history = historyByProject.get(project.id);
+        if (!history) {
+          history = { undo: [], redo: [], snapshot: JSON.stringify(project), changedAt: 0, lastWasGroup: false };
+          historyByProject.set(project.id, history);
+        }
+        return history;
+      }
+      function trackHistory(groupedEdit) {
+        const project = current();
+        if (!project) return;
+        const history = historyFor(project);
+        const snapshot = JSON.stringify(project);
+        if (snapshot === history.snapshot) return;
+        const now = Date.now();
+        const coalesce = groupedEdit && history.lastWasGroup && now - history.changedAt < 700;
+        if (!coalesce) {
+          history.undo.push(history.snapshot);
+          if (history.undo.length > 50) history.undo.shift();
+        }
+        history.redo.length = 0;
+        history.snapshot = snapshot;
+        history.changedAt = now;
+        history.lastWasGroup = groupedEdit;
+      }
+      function updateHistoryButtons() {
+        const history = historyFor(current());
+        $("#undoBtn").disabled = history.undo.length === 0;
+        $("#redoBtn").disabled = history.redo.length === 0;
+      }
+      function save(recordHistory) {
+        if (recordHistory !== false) trackHistory(recordHistory === "group");
+        updateHistoryButtons();
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(projects));
+          document.querySelector(".saved-status").textContent = remoteStorage ? "Saved on server" : "Saved on device";
+        } catch (error) {
+          document.querySelector(".saved-status").textContent = "Storage full";
+          showToast("Could not save this image. Try a smaller file.");
+          console.error("Could not save card projects.", error);
+        }
+        if (remoteStorage) {
+          document.querySelector(".saved-status").textContent = "Saving…";
+          clearTimeout(remoteSaveTimer);
+          remoteSaveTimer = setTimeout(async () => {
+            try {
+              const response = await fetch("/api/cards", {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ projects })
+              });
+              if (!response.ok) throw new Error("Server returned " + response.status);
+              document.querySelector(".saved-status").textContent = "Saved on server";
+            } catch (error) {
+              document.querySelector(".saved-status").textContent = "Server save failed";
+              showToast("Server save failed. Your browser copy is still available.");
+              console.error("Could not save card projects to the server.", error);
+            }
+          }, 350);
+        }
+      }
+      function applyHistory(direction) {
+        const project = current();
+        const history = historyFor(project);
+        const source = direction === "undo" ? history.undo : history.redo;
+        const destination = direction === "undo" ? history.redo : history.undo;
+        if (!source.length) return;
+        destination.push(history.snapshot);
+        const next = source.pop();
+        const restored = normalizeProject(JSON.parse(next));
+        const index = projects.findIndex((item) => item.id === activeId);
+        projects[index] = restored;
+        history.snapshot = JSON.stringify(restored);
+        history.changedAt = 0;
+        history.lastWasGroup = false;
+        render();
+        save(false);
+      }
+      function changed() { save(); render(); }
+      function showToast(message) {
+        els.toast.textContent = message;
+        els.toast.classList.add("visible");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => els.toast.classList.remove("visible"), 2300);
+      }
+      function render() {
+        const p = current();
+        if (!p) return;
+        els.projectName.value = p.name;
+        els.crumbName.textContent = p.name;
+        els.width.value = p.width;
+        els.height.value = p.height;
+        els.unit.value = p.unit;
+        els.preset.value = "custom";
+        els.panelCount.textContent = p.count;
+        els.panelCountLabel.textContent = p.count + (p.count === 1 ? " panel" : " panels");
+        els.stageSpec.textContent = (p.width + " × " + p.height + " " + p.unit) + " · " + p.count + " panels";
+        els.card.style.setProperty("--card-ratio", p.orientation === "vertical" ? p.width / p.height : p.width / p.height);
+        els.panels.className = "card-panels " + p.orientation;
+        els.panels.dataset.foldStyle = p.foldStyle;
+        els.card.classList.toggle("folded", p.folded === true);
+        els.card.classList.toggle("face-back", p.back === true);
+        $("#foldBtn span").textContent = p.folded ? "Unfold card" : "Show folds";
+        els.card.style.setProperty("--rotation-x", (p.rotationX == null ? 7 : p.rotationX) + "deg");
+        els.card.style.setProperty("--rotation-y", (p.rotationY == null ? -12 : p.rotationY) + "deg");
+        $("#foldStyle").value = p.foldStyle;
+        document.querySelectorAll(".layout-choice").forEach((button) => button.classList.toggle("active", button.dataset.orientation === p.orientation));
+        els.card.style.setProperty("--zoom", zoom);
+        els.zoomLabel.textContent = Math.round(zoom * 100) + "%";
+        renderLibrary();
+        renderPanels(p);
+        renderPanelSettings(p);
+        renderAssetLibrary(p);
+        renderTextEditor(p);
+        renderFoldDirections(p);
+        updateHistoryButtons();
+      }
+      function renderLibrary() {
+        els.projectList.innerHTML = "";
+        projects.forEach((p) => {
+          const button = document.createElement("button");
+          button.className = "project-item" + (p.id === activeId ? " active" : "");
+          button.innerHTML = '<span class="project-thumb">' + (p.images.concat(p.backImages).find(Boolean) ? icons.image : icons.card) + '</span><span class="project-meta"><b></b><span></span></span>';
+          button.querySelector("b").textContent = p.name;
+          button.querySelector(".project-meta span").textContent = p.width + " × " + p.height + " " + p.unit + " · " + p.count + " panels";
+          button.addEventListener("click", () => { activeId = p.id; zoom = 1; render(); });
+          els.projectList.appendChild(button);
+        });
+      }
+      function renderPanels(p) {
+        els.panels.innerHTML = "";
+        const images = activeImages(p);
+        for (let i = 0; i < p.count; i++) {
+          const panel = document.createElement("div");
+          panel.className = "card-panel" + (i === p.selected ? " selected" : "");
+          panel.dataset.index = i;
+          if (activeColors(p)[i]) panel.style.backgroundColor = activeColors(p)[i];
+          if (p.folded && i > 0) panel.classList.add(p.directions[i - 1] === "left" ? "fold-left" : "fold-right");
+          if (images[i] && images[i].src) {
+            const image = document.createElement("img");
+            image.src = images[i].src;
+            image.alt = "Artwork on panel " + (i + 1);
+            image.draggable = false;
+            image.decoding = "async";
+            image.style.objectFit = images[i].fit || "cover";
+            image.style.objectPosition = (images[i].x == null ? 50 : images[i].x) + "% " + (images[i].y == null ? 50 : images[i].y) + "%";
+            image.style.transform = "scale(" + ((images[i].scale || 100) / 100) + ")";
+            panel.appendChild(image);
+          } else {
+            const empty = document.createElement("div");
+            empty.className = "empty-panel";
+            empty.innerHTML = icons.image + "<span>Panel " + (i + 1) + "</span>";
+            panel.appendChild(empty);
+          }
+          activeTexts(p)[i].forEach((layer) => {
+            const text = document.createElement("div");
+            text.className = "card-text" + (layer.id === p.selectedTextId ? " selected" : "");
+            text.dataset.textId = layer.id;
+            text.textContent = layer.text || "Text";
+            text.style.left = (layer.x == null ? 50 : layer.x) + "%";
+            text.style.top = (layer.y == null ? 50 : layer.y) + "%";
+            text.style.fontFamily = layer.font || "Manrope";
+            text.style.fontSize = (layer.size || 22) + "px";
+            text.style.color = layer.color || "#29372d";
+            text.style.textAlign = layer.align || "center";
+            text.style.transform = "translate(-50%, -50%) rotate(" + (layer.rotation || 0) + "deg)";
+            text.addEventListener("pointerdown", (event) => {
+              event.stopPropagation();
+              p.selected = i;
+              p.selectedTextId = layer.id;
+              const rect = panel.getBoundingClientRect();
+              textDrag = { layer, element: text, startX: event.clientX, startY: event.clientY, x: layer.x == null ? 50 : layer.x, y: layer.y == null ? 50 : layer.y, panel, width: rect.width, height: rect.height };
+              text.setPointerCapture(event.pointerId);
+            });
+            text.addEventListener("pointermove", (event) => {
+              if (!textDrag || textDrag.layer !== layer) return;
+              layer.x = Math.round(clamp(textDrag.x + ((event.clientX - textDrag.startX) / textDrag.width) * 100, 0, 100));
+              layer.y = Math.round(clamp(textDrag.y + ((event.clientY - textDrag.startY) / textDrag.height) * 100, 0, 100));
+              text.style.left = layer.x + "%";
+              text.style.top = layer.y + "%";
+              updateTextPositionControls(layer);
+            });
+            text.addEventListener("pointerup", () => {
+              if (textDrag && textDrag.layer === layer) {
+                textDrag = null;
+                save();
+              }
+            });
+            text.addEventListener("pointercancel", () => { textDrag = null; });
+            text.addEventListener("click", (event) => {
+              event.stopPropagation();
+              if (p.selectedTextId !== layer.id) {
+                p.selectedTextId = layer.id;
+                render();
+              }
+            });
+            panel.appendChild(text);
+          });
+          if (i < p.count - 1 && !p.folded) {
+            const seam = document.createElement("span");
+            seam.className = "fold-seam";
+            panel.appendChild(seam);
+          }
+          if (p.folded) {
+            const outline = document.createElement("span");
+            outline.className = "fold-overlay";
+            panel.appendChild(outline);
+          }
+          panel.addEventListener("click", () => { p.selected = i; changed(); });
+          panel.addEventListener("pointerdown", (event) => {
+            if (event.shiftKey) return;
+            const image = activeImages(p)[i];
+            if (!image) return;
+            const rect = panel.getBoundingClientRect();
+            drag = { index: i, x: event.clientX, y: event.clientY, imageX: image.x == null ? 50 : image.x, imageY: image.y == null ? 50 : image.y, width: rect.width, height: rect.height };
+            panel.setPointerCapture(event.pointerId);
+          });
+          panel.addEventListener("pointermove", (event) => {
+            const image = activeImages(p)[i];
+            if (!drag || drag.index !== i || !image) return;
+            image.x = Math.round(clamp(drag.imageX - ((event.clientX - drag.x) / drag.width) * 100, 0, 100));
+            image.y = Math.round(clamp(drag.imageY - ((event.clientY - drag.y) / drag.height) * 100, 0, 100));
+            const img = panel.querySelector("img");
+            img.style.objectPosition = image.x + "% " + image.y + "%";
+            if (i === p.selected) syncImageControls(p);
+          });
+          panel.addEventListener("pointerup", () => { if (drag && drag.index === i) { drag = null; save(); } });
+          panel.addEventListener("pointercancel", () => { drag = null; });
+          panel.addEventListener("dragover", (event) => {
+            if (!event.dataTransfer || !Array.from(event.dataTransfer.types).includes("Files")) return;
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "copy";
+            panel.classList.add("drag-over");
+          });
+          panel.addEventListener("dragleave", (event) => {
+            if (!event.relatedTarget || !panel.contains(event.relatedTarget)) panel.classList.remove("drag-over");
+          });
+          panel.addEventListener("drop", (event) => {
+            event.preventDefault();
+            panel.classList.remove("drag-over");
+            if (event.dataTransfer && event.dataTransfer.files.length) loadImageFiles(event.dataTransfer.files, i);
+          });
+          els.panels.appendChild(panel);
+        }
+      }
+      els.card.addEventListener("pointerdown", (event) => {
+        if (event.target.closest(".card-text")) return;
+        const panel = event.target.closest(".card-panel");
+        if (!event.shiftKey && panel && activeImages(current())[Number(panel.dataset.index)]) return;
+        const p = current();
+        orbit = {
+          x: event.clientX, y: event.clientY,
+          rotationX: p.rotationX == null ? 7 : p.rotationX,
+          rotationY: p.rotationY == null ? -12 : p.rotationY,
+          clientX: event.clientX, clientY: event.clientY, frame: 0
+        };
+        els.card.classList.add("is-orbiting");
+        els.card.setPointerCapture(event.pointerId);
+      });
+      els.card.addEventListener("pointermove", (event) => {
+        if (!orbit) return;
+        orbit.clientX = event.clientX;
+        orbit.clientY = event.clientY;
+        if (orbit.frame) return;
+        orbit.frame = requestAnimationFrame(() => {
+          if (!orbit) return;
+          orbit.frame = 0;
+          const p = current();
+          p.rotationY = orbit.rotationY + (orbit.clientX - orbit.x) * .5;
+          p.rotationX = clamp(orbit.rotationX + (orbit.clientY - orbit.y) * .35, -35, 35);
+          els.card.style.setProperty("--rotation-x", p.rotationX + "deg");
+          els.card.style.setProperty("--rotation-y", p.rotationY + "deg");
+        });
+      });
+      els.card.addEventListener("pointerup", () => {
+        if (!orbit) return;
+        if (orbit.frame) cancelAnimationFrame(orbit.frame);
+        const p = current();
+        p.rotationY = orbit.rotationY + (orbit.clientX - orbit.x) * .5;
+        p.rotationX = clamp(orbit.rotationX + (orbit.clientY - orbit.y) * .35, -35, 35);
+        els.card.style.setProperty("--rotation-x", p.rotationX + "deg");
+        els.card.style.setProperty("--rotation-y", p.rotationY + "deg");
+        orbit = null;
+        els.card.classList.remove("is-orbiting");
+        save();
+      });
+      els.card.addEventListener("pointercancel", () => {
+        if (orbit && orbit.frame) cancelAnimationFrame(orbit.frame);
+        orbit = null;
+        els.card.classList.remove("is-orbiting");
+      });
+      function renderPanelSettings(p) {
+        els.panelSelector.innerHTML = "";
+        for (let i = 0; i < p.count; i++) {
+          const button = document.createElement("button");
+          button.className = "panel-chip" + (i === p.selected ? " active" : "");
+          button.textContent = (p.back ? "Back" : "Front") + " · " + (i + 1);
+          button.addEventListener("click", () => { p.selected = i; render(); });
+          els.panelSelector.appendChild(button);
+        }
+        const image = activeImages(p)[p.selected];
+        els.imageOptions.classList.toggle("hidden", !image);
+        els.uploadTitle.textContent = image ? "Replace this panel image" : "Choose an image from your device";
+        if (image) syncImageControls(p);
+      }
+      function renderAssetLibrary(p) {
+        els.assetLibrary.innerHTML = "";
+        const assets = [];
+        const seen = new Set();
+        projects.forEach((project) => {
+          project.images.concat(project.backImages).forEach((image) => {
+            if (!image || !image.src || seen.has(image.src)) return;
+            seen.add(image.src);
+            assets.push({ src: image.src, title: project.name });
+          });
+        });
+        if (!assets.length) return;
+        const label = document.createElement("label");
+        label.className = "form-label";
+        label.style.marginTop = "12px";
+        label.textContent = "Saved image library · click to reuse";
+        const list = document.createElement("div");
+        list.className = "asset-library";
+        assets.slice(0, 24).forEach((asset) => {
+          const button = document.createElement("button");
+          button.className = "asset-thumb";
+          button.type = "button";
+          button.title = "Use saved image from " + asset.title;
+          const image = document.createElement("img");
+          image.src = asset.src;
+          image.alt = "Saved design image";
+          image.loading = "lazy";
+          image.decoding = "async";
+          button.appendChild(image);
+          button.addEventListener("click", () => {
+            const target = activeImages(current());
+            const existing = target[current().selected];
+            target[current().selected] = Object.assign({ fit: "cover", scale: 100, x: 50, y: 50 }, existing || {}, { src: asset.src });
+            changed();
+          });
+          list.appendChild(button);
+        });
+        els.assetLibrary.append(label, list);
+      }
+      function selectedText(p) {
+        const layers = activeTexts(p)[p.selected] || [];
+        return layers.find((layer) => layer.id === p.selectedTextId) || layers[0] || null;
+      }
+      function renderTextEditor(p) {
+        const layers = activeTexts(p)[p.selected] || [];
+        const selected = selectedText(p);
+        els.textEditor.innerHTML = "";
+        const list = document.createElement("div");
+        list.className = "text-layer-list";
+        layers.forEach((layer) => {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "text-chip" + (selected && layer.id === selected.id ? " active" : "");
+          chip.textContent = layer.text || "Untitled text";
+          chip.title = layer.text || "Untitled text";
+          chip.addEventListener("click", () => { p.selectedTextId = layer.id; render(); });
+          list.appendChild(chip);
+        });
+        els.textEditor.appendChild(list);
+        if (!selected) {
+          const hint = document.createElement("p");
+          hint.className = "hint";
+          hint.textContent = "Add a text layer, then drag it on the card to position it.";
+          els.textEditor.appendChild(hint);
+          return;
+        }
+        p.selectedTextId = selected.id;
+        els.textEditor.insertAdjacentHTML("beforeend",
+          '<div><label class="form-label" for="textContent">Text</label><textarea id="textContent" class="field text-content"></textarea></div>' +
+          '<div class="text-controls-grid" style="margin-top:9px"><div><label class="form-label" for="textFont">Font</label><select id="textFont" class="field"></select></div><div><label class="form-label" for="textSize">Size</label><input id="textSize" class="field" type="number" min="8" max="96" value="22"></div>' +
+          '<div><label class="form-label" for="textColor">Color</label><input id="textColor" class="field color-field" type="color" value="#29372d"></div><div><label class="form-label" for="textAlign">Alignment</label><select id="textAlign" class="field"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></div></div>' +
+          '<div class="range-row"><label for="textX">Horizontal</label><div class="range-control"><input id="textX" type="range" min="0" max="100"></div><output id="textXOutput">50%</output></div>' +
+          '<div class="range-row"><label for="textY">Vertical</label><div class="range-control"><input id="textY" type="range" min="0" max="100"></div><output id="textYOutput">50%</output></div>' +
+          '<div class="range-row"><label for="textRotation">Rotation</label><div class="range-control"><input id="textRotation" type="range" min="-180" max="180"></div><output id="textRotationOutput">0°</output></div>' +
+          '<div class="secondary-actions"><button id="deleteTextBtn" class="button danger">Remove text</button></div>');
+        const textContent = $("#textContent");
+        const fontSelect = $("#textFont");
+        textContent.value = selected.text;
+        textFonts.forEach((font) => {
+          const option = document.createElement("option");
+          option.value = font;
+          option.textContent = font;
+          fontSelect.appendChild(option);
+        });
+        fontSelect.value = selected.font;
+        $("#textSize").value = selected.size;
+        $("#textColor").value = selected.color;
+        $("#textAlign").value = selected.align;
+        $("#textX").value = selected.x;
+        $("#textY").value = selected.y;
+        $("#textRotation").value = selected.rotation;
+        updateTextPositionControls(selected);
+        textContent.addEventListener("input", () => updateTextLayer(selected, "text", textContent.value));
+        fontSelect.addEventListener("change", () => updateTextLayer(selected, "font", fontSelect.value));
+        $("#textSize").addEventListener("change", () => updateTextLayer(selected, "size", clamp(Number($("#textSize").value) || 22, 8, 96)));
+        $("#textColor").addEventListener("input", () => updateTextLayer(selected, "color", $("#textColor").value));
+        $("#textAlign").addEventListener("change", () => updateTextLayer(selected, "align", $("#textAlign").value));
+        $("#textRotation").addEventListener("input", () => updateTextLayer(selected, "rotation", Number($("#textRotation").value)));
+        $("#textX").addEventListener("input", () => updateTextLayer(selected, "x", Number($("#textX").value)));
+        $("#textY").addEventListener("input", () => updateTextLayer(selected, "y", Number($("#textY").value)));
+        $("#deleteTextBtn").addEventListener("click", () => {
+          const currentLayers = activeTexts(current())[current().selected];
+          currentLayers.splice(currentLayers.findIndex((layer) => layer.id === selected.id), 1);
+          current().selectedTextId = currentLayers.length ? currentLayers[0].id : null;
+          changed();
+        });
+      }
+      function updateTextPositionControls(layer) {
+        const x = $("#textX");
+        const y = $("#textY");
+        if (x && y) {
+          x.value = layer.x;
+          y.value = layer.y;
+          $("#textXOutput").value = layer.x + "%";
+          $("#textYOutput").value = layer.y + "%";
+        }
+      }
+      function updateTextLayer(layer, key, value) {
+        layer[key] = value;
+        const panel = els.panels.querySelector('.card-panel[data-index="' + current().selected + '"]');
+        const node = panel && panel.querySelector('[data-text-id="' + layer.id + '"]');
+        if (node) {
+          if (key === "text") node.textContent = value || "Text";
+          if (key === "font") node.style.fontFamily = value;
+          if (key === "size") node.style.fontSize = value + "px";
+          if (key === "color") node.style.color = value;
+          if (key === "align") node.style.textAlign = value;
+          if (key === "x") node.style.left = value + "%";
+          if (key === "y") node.style.top = value + "%";
+          if (key === "rotation") node.style.transform = "translate(-50%, -50%) rotate(" + value + "deg)";
+        }
+        updateTextPositionControls(layer);
+        const output = $("#textRotationOutput");
+        if (output) output.value = layer.rotation + "°";
+        save(["text", "color", "x", "y", "rotation"].includes(key) ? "group" : undefined);
+        if (key === "text") {
+          els.textEditor.querySelectorAll(".text-chip").forEach((chip) => {
+            chip.textContent = layer.text || "Untitled text";
+            chip.title = layer.text || "Untitled text";
+          });
+        }
+      }
+      function syncImageControls(p) {
+        const image = activeImages(p)[p.selected];
+        if (!image) return;
+        els.imageScale.value = image.scale || 100;
+        els.imageX.value = image.x == null ? 50 : image.x;
+        els.imageY.value = image.y == null ? 50 : image.y;
+        els.scaleOutput.value = (image.scale || 100) + "%";
+        els.xOutput.value = (image.x == null ? 50 : image.x) + "%";
+        els.yOutput.value = (image.y == null ? 50 : image.y) + "%";
+        document.querySelectorAll("#fitControl button").forEach((button) => button.classList.toggle("active", button.dataset.fit === (image.fit || "cover")));
+      }
+      function renderFoldDirections(p) {
+        els.directionList.innerHTML = "";
+        for (let i = 0; i < p.count - 1; i++) {
+          const row = document.createElement("div");
+          row.className = "direction-item";
+          const firstDirection = p.orientation === "vertical" ? "Fold right →" : "Fold down ↓";
+          const secondDirection = p.orientation === "vertical" ? "Fold left ←" : "Fold up ↑";
+          row.innerHTML = "<span>Fold " + (i + 1) + " <span style='color:#a1a39b'>· panel " + (i + 1) + " to " + (i + 2) + "</span></span><select aria-label='Direction for fold " + (i + 1) + "'><option value='right'>" + firstDirection + "</option><option value='left'>" + secondDirection + "</option></select>";
+          const select = row.querySelector("select");
+          select.value = p.directions[i] || (i % 2 ? "left" : "right");
+          select.addEventListener("change", () => { p.directions[i] = select.value; changed(); });
+          els.directionList.appendChild(row);
+        }
+      }
+      function setPanelCount(amount) {
+        const p = current();
+        p.count = clamp(p.count + amount, 2, 6);
+        [p.images, p.backImages].forEach((images) => {
+          images.length = p.count;
+          while (images.length < p.count) images.push(null);
+        });
+        p.directions.length = p.count - 1;
+        while (p.directions.length < p.count - 1) p.directions.push(p.directions.length % 2 ? "left" : "right");
+        p.selected = clamp(p.selected, 0, p.count - 1);
+        changed();
+      }
+      function adjustNumber(input, key) {
+        const p = current();
+        const value = Number(input.value);
+        if (!Number.isFinite(value) || value <= 0) { input.value = p[key]; return; }
+        p[key] = Math.round(value * 100) / 100;
+        changed();
+      }
+      function addProject() {
+        const p = newProject("Untitled card");
+        projects.unshift(p);
+        activeId = p.id;
+        zoom = 1;
+        save(); render(); els.projectName.focus(); els.projectName.select();
+      }
+      function templateText(text, options) {
+        return Object.assign({
+          id: "text-" + Math.random().toString(36).slice(2, 9),
+          text, x: 50, y: 50, font: "Georgia", size: 25,
+          color: "#354b3a", align: "center", rotation: 0
+        }, options || {});
+      }
+      function useTemplate() {
+        const presets = {
+          birthday: {
+            name: "Birthday wishes", count: 3, orientation: "vertical",
+            frontColors: ["#f3dfe2", "#fff4df", "#e7ead7"],
+            frontTexts: [[templateText("Happy Birthday", { size: 27, y: 44 }), templateText("Make a wish", { size: 13, y: 63 })], [], [templateText("A day all about you", { size: 17 })]],
+            backTexts: [[], [templateText("Wishing you a year full of little joys and big adventures.", { size: 15 })], []]
+          },
+          thankyou: {
+            name: "A little thank you", count: 2, orientation: "vertical",
+            frontColors: ["#e6eee4", "#f7f3e8"],
+            frontTexts: [[templateText("Thank you", { size: 29 })], []],
+            backTexts: [[], [templateText("Your kindness means so much.", { size: 17 })]]
+          },
+          wedding: {
+            name: "Wedding day", count: 3, orientation: "vertical",
+            frontColors: ["#f3eee6", "#fffdf8", "#e8eee8"],
+            frontTexts: [[templateText("Together", { size: 27 })], [], [templateText("with love", { size: 18 })]],
+            backTexts: [[], [templateText("A beautiful beginning", { size: 20 })], []]
+          },
+          travel: {
+            name: "Postcard from away", count: 4, orientation: "horizontal",
+            frontColors: ["#dce8e7", "#f2eadc", "#e5e9d8", "#f4e2d6"],
+            frontTexts: [[templateText("Wish you were here", { size: 22 })], [], [], [templateText("Greetings!", { size: 20 })]],
+            backTexts: [[], [templateText("The days are sunny and the views are even better.", { size: 15 })], [], []]
+          },
+          minimal: {
+            name: "Simply hello", count: 2, orientation: "horizontal",
+            frontColors: ["#f2f0e9", "#e8eee7"],
+            frontTexts: [[templateText("Hello", { size: 34, color: "#34473a" })], []],
+            backTexts: [[], [templateText("Thinking of you.", { size: 17 })]]
+          }
+        };
+        const preset = presets[$("#templateSelect").value];
+        const project = normalizeProject(Object.assign(newProject(preset.name), {
+          count: preset.count, orientation: preset.orientation,
+          frontColors: preset.frontColors, backColors: [],
+          frontTexts: preset.frontTexts, backTexts: preset.backTexts
+        }));
+        projects.unshift(project);
+        activeId = project.id;
+        zoom = 1;
+        save(); render(); showToast("Template added as a new card.");
+      }
+      function addTextLayer() {
+        const p = current();
+        const layers = activeTexts(p)[p.selected];
+        const layer = templateText("Your message", { font: "Manrope", size: 22 });
+        layers.push(layer);
+        p.selectedTextId = layer.id;
+        changed();
+        const input = $("#textContent");
+        if (input) { input.focus(); input.select(); }
+      }
+      function downloadProject() {
+        const blob = new Blob([JSON.stringify({ version: 1, project: current() }, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = (current().name.replace(/[^\w-]+/g, "-") || "fold-studio-card") + ".json";
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast("Card project downloaded.");
+      }
+      function importProjectFile(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onerror = () => showToast("This project file could not be opened.");
+        reader.onload = () => {
+          try {
+            const data = JSON.parse(reader.result);
+            const source = data && (data.project || data);
+            if (!source || typeof source.name !== "string" || !Number.isFinite(Number(source.width)) || !Number.isFinite(Number(source.height))) {
+              throw new Error("The file does not contain a valid Fold Studio card.");
+            }
+            const project = normalizeProject(source);
+            project.id = newProject().id;
+            project.name = source.name + " (imported)";
+            projects.unshift(project);
+            activeId = project.id;
+            zoom = 1;
+            save(); render(); showToast("Project imported.");
+          } catch (error) {
+            showToast(error.message || "This project file is invalid.");
+            console.error("Could not import card project.", error);
+          }
+        };
+        reader.readAsText(file);
+      }
+      async function shareProject() {
+        if (!remoteStorage) {
+          showToast("Run Fold Studio with its Node server to create a share link.");
+          return;
+        }
+        try {
+          const response = await fetch("/api/shares", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ project: current() })
+          });
+          if (!response.ok) throw new Error("Server returned " + response.status);
+          const data = await response.json();
+          const link = new URL(location.href);
+          link.search = "";
+          link.searchParams.set("share", data.id);
+          try {
+            await navigator.clipboard.writeText(link.toString());
+            showToast("Share link copied to clipboard.");
+          } catch {
+            window.prompt("Copy this share link:", link.toString());
+          }
+        } catch (error) {
+          showToast("Could not create a share link. Check that the server is running.");
+          console.error("Could not create card share link.", error);
+        }
+      }
+      function uploadImage() { els.imageInput.value = ""; els.imageInput.click(); }
+      function loadImageFiles(fileList, panelIndex) {
+        const files = Array.from(fileList || []).filter((file) => file.type.startsWith("image/"));
+        if (!files.length) { showToast("Choose image files such as JPG, PNG or WebP."); return; }
+        const p = current();
+        const targetIndex = panelIndex == null ? p.selected : panelIndex;
+        const available = p.count - targetIndex;
+        if (available < 1) { showToast("Select a panel with room for an image."); return; }
+        const selectedFiles = files.slice(0, available);
+        p.selected = targetIndex;
+        const targetImages = activeImages(p);
+        let completed = 0;
+        let failed = 0;
+        selectedFiles.forEach((file, offset) => {
+          const reader = new FileReader();
+          const finish = () => {
+            completed++;
+            if (completed !== selectedFiles.length) return;
+            changed();
+            if (failed) showToast(failed + " image" + (failed === 1 ? "" : "s") + " could not be opened.");
+            else if (files.length > selectedFiles.length) showToast("Added " + selectedFiles.length + " image(s); there are no more panels in this row.");
+            else showToast("Added " + selectedFiles.length + " image" + (selectedFiles.length === 1 ? "" : "s") + " to the card.");
+          };
+          reader.onerror = () => { failed++; finish(); };
+          reader.onload = () => {
+            targetImages[targetIndex + offset] = { src: reader.result, fit: "cover", scale: 100, x: 50, y: 50 };
+            finish();
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+      ["dragenter", "dragover"].forEach((eventName) => els.uploadBtn.addEventListener(eventName, (event) => {
+        if (!event.dataTransfer || !Array.from(event.dataTransfer.types).includes("Files")) return;
+        event.preventDefault();
+        els.uploadBtn.classList.add("drag-over");
+      }));
+      ["dragleave", "drop"].forEach((eventName) => els.uploadBtn.addEventListener(eventName, (event) => {
+        if (eventName === "drop") {
+          event.preventDefault();
+          if (event.dataTransfer && event.dataTransfer.files.length) loadImageFiles(event.dataTransfer.files);
+        }
+        els.uploadBtn.classList.remove("drag-over");
+      }));
+      function exportPdf() {
+        const p = current();
+        const bleedMm = clamp(Number($("#bleedAmount").value) || 0, 0, 10);
+        const bleed = Math.round((bleedMm / 10 / unitFactors[p.unit]) * 10000) / 10000;
+        const pageWidth = Math.round((p.width + bleed * 2) * 10000) / 10000;
+        const pageHeight = Math.round((p.height + bleed * 2) * 10000) / 10000;
+        const includeMarks = $("#cropMarks").checked;
+        const sides = $("#pdfSides").value === "both" ? [false, true] : [p.back === true];
+        let pageStyle = $("#printPageStyle");
+        if (!pageStyle) {
+          pageStyle = document.createElement("style");
+          pageStyle.id = "printPageStyle";
+          document.head.appendChild(pageStyle);
+        }
+        pageStyle.textContent = "@page { size: " + pageWidth + p.unit + " " + pageHeight + p.unit + "; margin: 0; }";
+        els.printRoot.innerHTML = "";
+        sides.forEach((sideIsBack) => {
+          const sheet = document.createElement("section");
+          sheet.className = "print-sheet";
+          sheet.style.width = pageWidth + p.unit;
+          sheet.style.height = pageHeight + p.unit;
+          sheet.style.setProperty("--trim-left", bleed + p.unit);
+          sheet.style.setProperty("--trim-top", bleed + p.unit);
+          sheet.style.setProperty("--trim-width", p.width + p.unit);
+          sheet.style.setProperty("--trim-height", p.height + p.unit);
+          const grid = document.createElement("div");
+          grid.className = "print-grid " + p.orientation;
+          grid.style.left = bleed + p.unit;
+          grid.style.top = bleed + p.unit;
+          grid.style.width = p.width + p.unit;
+          grid.style.height = p.height + p.unit;
+          if (p.orientation === "vertical") grid.style.gridTemplateColumns = "repeat(" + p.count + ", minmax(0, 1fr))";
+          else grid.style.gridTemplateRows = "repeat(" + p.count + ", minmax(0, 1fr))";
+          const images = sideIsBack ? p.backImages : p.images;
+          const texts = sideIsBack ? p.backTexts : p.frontTexts;
+          const colors = sideIsBack ? p.backColors : p.frontColors;
+          for (let i = 0; i < p.count; i++) {
+            const panel = document.createElement("div");
+            panel.className = "print-panel";
+            if (colors[i]) panel.style.backgroundColor = colors[i];
+            const artwork = images[i];
+            if (artwork && artwork.src) {
+              const image = document.createElement("img");
+              const leftBleed = i === 0 ? bleed : 0;
+              const rightBleed = i === p.count - 1 ? bleed : 0;
+              image.src = artwork.src;
+              image.className = artwork.fit === "contain" ? "contain" : "";
+              image.style.left = -leftBleed + p.unit;
+              image.style.top = -bleed + p.unit;
+              image.style.width = "calc(100% + " + (leftBleed + rightBleed) + p.unit + ")";
+              image.style.height = "calc(100% + " + (bleed * 2) + p.unit + ")";
+              image.style.objectPosition = (artwork.x == null ? 50 : artwork.x) + "% " + (artwork.y == null ? 50 : artwork.y) + "%";
+              image.style.transform = "scale(" + ((artwork.scale || 100) / 100) + ")";
+              panel.appendChild(image);
+            }
+            (texts[i] || []).forEach((layer) => {
+              const text = document.createElement("div");
+              text.className = "print-text";
+              text.textContent = layer.text;
+              text.style.left = layer.x + "%";
+              text.style.top = layer.y + "%";
+              text.style.fontFamily = layer.font;
+              text.style.fontSize = layer.size + "px";
+              text.style.color = layer.color;
+              text.style.textAlign = layer.align;
+              text.style.transform = "translate(-50%, -50%) rotate(" + layer.rotation + "deg)";
+              panel.appendChild(text);
+            });
+            grid.appendChild(panel);
+          }
+          sheet.appendChild(grid);
+          if (includeMarks) {
+            const marks = document.createElement("div");
+            marks.className = "crop-marks";
+            ["tl", "tr", "bl", "br"].forEach((corner) => {
+              const mark = document.createElement("span");
+              mark.className = "crop-corner " + corner;
+              mark.innerHTML = "<i></i><b></b>";
+              marks.appendChild(mark);
+            });
+            sheet.appendChild(marks);
+          }
+          els.printRoot.appendChild(sheet);
+        });
+        showToast("Choose “Save as PDF” in the print dialog.");
+        setTimeout(() => window.print(), 180);
+      }
+      async function initializeStorage() {
+        if (location.protocol !== "http:" && location.protocol !== "https:") {
+          document.querySelector(".saved-status").textContent = "Saved on device";
+          render();
+          return;
+        }
+        try {
+          const response = await fetch("/api/cards", { cache: "no-store" });
+          if (!response.ok) throw new Error("Server returned " + response.status);
+          const data = await response.json();
+          remoteStorage = true;
+          if (Array.isArray(data.projects) && data.projects.length) {
+            projects = data.projects.map(normalizeProject);
+            activeId = projects[0].id;
+          }
+          document.querySelector(".library-note").textContent = "Your cards and artwork are saved on this server for easy retrieval.";
+          const shareId = new URLSearchParams(location.search).get("share");
+          if (shareId) {
+            try {
+              const shareResponse = await fetch("/api/shares/" + encodeURIComponent(shareId), { cache: "no-store" });
+              if (!shareResponse.ok) throw new Error("Shared card was not found.");
+              const shared = await shareResponse.json();
+              if (!shared.project) throw new Error("Shared card data is invalid.");
+              const copy = normalizeProject(shared.project);
+              copy.id = newProject().id;
+              copy.name = shared.project.name + " (shared copy)";
+              projects.unshift(copy);
+              activeId = copy.id;
+              const cleanUrl = new URL(location.href);
+              cleanUrl.searchParams.delete("share");
+              window.history.replaceState(null, "", cleanUrl.toString());
+            } catch (error) {
+              showToast("Could not load this shared card.");
+              console.error("Could not load shared card.", error);
+            }
+          }
+          render();
+          save();
+        } catch (error) {
+          document.querySelector(".saved-status").textContent = "Saved on device";
+          console.warn("Server storage is unavailable; using this device instead.", error);
+          render();
+        }
+      }
+
+      $("#newCardBtn").addEventListener("click", addProject);
+      $("#templateBtn").addEventListener("click", useTemplate);
+      $("#addTextBtn").addEventListener("click", addTextLayer);
+      $("#undoBtn").addEventListener("click", () => applyHistory("undo"));
+      $("#redoBtn").addEventListener("click", () => applyHistory("redo"));
+      $("#shareBtn").addEventListener("click", shareProject);
+      $("#downloadProjectBtn").addEventListener("click", downloadProject);
+      $("#importProjectBtn").addEventListener("click", () => { els.projectInput.value = ""; els.projectInput.click(); });
+      els.projectInput.addEventListener("change", () => importProjectFile(els.projectInput.files[0]));
+      $("#duplicateBtn").addEventListener("click", () => {
+        const copy = JSON.parse(JSON.stringify(current()));
+        copy.id = "card-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7);
+        copy.name = current().name + " copy";
+        projects.unshift(copy); activeId = copy.id; save(); render(); showToast("Card duplicated.");
+      });
+      $("#deleteBtn").addEventListener("click", () => {
+        if (projects.length === 1) { showToast("Keep at least one card in your projects."); return; }
+        projects = projects.filter((p) => p.id !== activeId);
+        activeId = projects[0].id; save(); render(); showToast("Card deleted.");
+      });
+      els.projectName.addEventListener("input", () => {
+        current().name = els.projectName.value.trim() || "Untitled card";
+        els.crumbName.textContent = current().name;
+        renderLibrary(); save("group");
+      });
+      els.width.addEventListener("change", () => adjustNumber(els.width, "width"));
+      els.height.addEventListener("change", () => adjustNumber(els.height, "height"));
+      els.unit.addEventListener("change", () => {
+        const p = current();
+        const ratio = unitFactors[p.unit] / unitFactors[els.unit.value];
+        p.width = Math.round(p.width * ratio * 100) / 100;
+        p.height = Math.round(p.height * ratio * 100) / 100;
+        p.unit = els.unit.value;
+        changed();
+      });
+      els.preset.addEventListener("change", () => {
+        const p = current();
+        const sizes = {
+          a6: [14.8, 10.5, "cm"], a5: [21, 14.8, "cm"], square: [15, 15, "cm"], letter: [11, 8.5, "in"]
+        };
+        if (sizes[els.preset.value]) {
+          [p.width, p.height, p.unit] = sizes[els.preset.value];
+          els.width.value = p.width; els.height.value = p.height; els.unit.value = p.unit; changed();
+        }
+      });
+      document.querySelectorAll(".layout-choice").forEach((button) => button.addEventListener("click", () => {
+        current().orientation = button.dataset.orientation;
+        document.querySelectorAll(".layout-choice").forEach((item) => item.classList.toggle("active", item === button));
+        changed();
+      }));
+      $("#panelMinus").addEventListener("click", () => setPanelCount(-1));
+      $("#panelPlus").addEventListener("click", () => setPanelCount(1));
+      $("#foldStyle").addEventListener("change", () => { current().foldStyle = $("#foldStyle").value; changed(); });
+      $("#foldBtn").addEventListener("click", () => {
+        current().folded = !current().folded;
+        $("#foldBtn span").textContent = current().folded ? "Unfold card" : "Show folds";
+        changed();
+      });
+      $("#flipBtn").addEventListener("click", () => { current().back = !current().back; render(); });
+      $("#zoomIn").addEventListener("click", () => { zoom = clamp(zoom + .1, .7, 1.5); render(); });
+      $("#zoomOut").addEventListener("click", () => { zoom = clamp(zoom - .1, .7, 1.5); render(); });
+      $("#resetView").addEventListener("click", () => {
+        zoom = 1;
+        current().back = false;
+        current().folded = false;
+        current().rotationX = 7;
+        current().rotationY = -12;
+        $("#foldBtn span").textContent = "Show folds";
+        render();
+      });
+      $("#uploadBtn").addEventListener("click", uploadImage);
+      $("#replaceBtn").addEventListener("click", uploadImage);
+      els.imageInput.addEventListener("change", () => {
+        loadImageFiles(els.imageInput.files);
+        els.imageInput.value = "";
+      });
+      $("#removeImageBtn").addEventListener("click", () => { activeImages(current())[current().selected] = null; changed(); });
+      [els.imageScale, els.imageX, els.imageY].forEach((input) => input.addEventListener("input", () => {
+        const p = current(); const image = activeImages(p)[p.selected]; if (!image) return;
+        image.scale = Number(els.imageScale.value); image.x = Number(els.imageX.value); image.y = Number(els.imageY.value);
+        save("group"); renderPanels(p); syncImageControls(p);
+      }));
+      document.querySelectorAll("#fitControl button").forEach((button) => button.addEventListener("click", () => {
+        const image = activeImages(current())[current().selected]; if (!image) return;
+        image.fit = button.dataset.fit; save(); render();
+      }));
+      $("#exportBtn").addEventListener("click", exportPdf);
+      window.addEventListener("afterprint", () => { els.printRoot.innerHTML = ""; });
+      document.addEventListener("keydown", (event) => {
+        if (!(event.ctrlKey || event.metaKey)) return;
+        const key = event.key.toLowerCase();
+        if (key === "s") { event.preventDefault(); save(); showToast("Your card is saved."); return; }
+        const editing = event.target.matches("input, textarea, select") || event.target.isContentEditable;
+        if (editing) return;
+        if (key === "z" && event.shiftKey) { event.preventDefault(); applyHistory("redo"); }
+        else if (key === "z") { event.preventDefault(); applyHistory("undo"); }
+        else if (key === "y") { event.preventDefault(); applyHistory("redo"); }
+      });
+      initializeStorage();
+    }());
+  </script>
+</body>
+</html>

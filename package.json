@@ -1,0 +1,9 @@
+{
+  "name": "fold-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A responsive folded-card design studio with local file-backed project storage.",
+  "scripts": {
+    "start": "node server.js"
+  }
+}
