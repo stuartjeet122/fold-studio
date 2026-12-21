@@ -90,31 +90,39 @@
       position: relative; width: min(100%, calc(min(66vh, 500px) * var(--card-ratio)));
       aspect-ratio: var(--card-ratio); transform-style: preserve-3d; touch-action: none;
       transform: rotateX(var(--rotation-x, 7deg)) rotateY(var(--rotation-y, -12deg)) scale(var(--zoom, 1));
-      transition: transform .55s cubic-bezier(.2,.8,.2,1);
+      transition: transform .72s cubic-bezier(.2,.8,.2,1);
     }
     .card-3d::before {
       content: ""; position: absolute; z-index: 0; inset: 3px -4px -5px 3px; border-radius: 6px;
       background: linear-gradient(145deg, #d8d3c8, #f3efe6 46%, #cfc8ba);
-      box-shadow: 0 28px 42px rgba(45,48,39,.2); transform: translate3d(3px, 5px, -3px); pointer-events: none;
+      box-shadow: 0 28px 42px rgba(45,48,39,.2); transform: translate3d(3px, 5px, -3px);
+      transition: right .72s cubic-bezier(.2,.8,.2,1), bottom .72s cubic-bezier(.2,.8,.2,1); pointer-events: none;
     }
     .card-3d.is-orbiting { transition: none; will-change: transform; }
-    .card-3d.folded { transform: rotateX(var(--rotation-x, 7deg)) rotateY(calc(var(--rotation-y, -12deg) - 10deg)) scale(var(--zoom, 1)); }
+    .card-3d.folded { transform: translate3d(var(--fold-offset-x, 0%), var(--fold-offset-y, 0%), 0) rotateX(var(--rotation-x, 7deg)) rotateY(var(--rotation-y, -12deg)) scale(var(--zoom, 1)); }
     .card-3d.face-back { transform: rotateX(var(--rotation-x, 7deg)) rotateY(calc(var(--rotation-y, -12deg) + 180deg)) scale(var(--zoom, 1)); }
-    .card-3d.face-back.folded { transform: rotateX(var(--rotation-x, 7deg)) rotateY(calc(var(--rotation-y, -12deg) + 170deg)) scale(var(--zoom, 1)); }
-    .card-panels { position: absolute; z-index: 1; inset: 0; display: flex; transform-style: preserve-3d; }
-    .card-panels.vertical { flex-direction: row; }
-    .card-panels.horizontal { flex-direction: column; }
+    .card-3d.face-back.folded { transform: translate3d(var(--fold-offset-x, 0%), var(--fold-offset-y, 0%), 0) rotateX(var(--rotation-x, 7deg)) rotateY(calc(var(--rotation-y, -12deg) + 180deg)) scale(var(--zoom, 1)); }
+    .card-3d.folded::before { right: var(--folded-back-right, -4px); bottom: var(--folded-back-bottom, -5px); }
+    .card-panels { position: absolute; z-index: 1; inset: 0; display: block; transform-style: preserve-3d; }
+    .card-3d.face-back .card-panels { transform: translateZ(-4px); }
     .card-panel {
-      position: relative; flex: 1 1 0; min-width: 0; min-height: 0; overflow: hidden;
+      position: absolute; min-width: 0; min-height: 0; overflow: hidden;
       background-color: #ebe8de; background-image: linear-gradient(135deg, rgba(255,255,255,.58), transparent 53%);
       border: 1px solid rgba(77,81,69,.15); box-shadow: inset 0 1px rgba(255,255,255,.72), inset 0 -1px rgba(72,66,50,.045);
       transform-style: preserve-3d; transition: transform .65s cubic-bezier(.2,.8,.2,1), background-color .2s;
     }
+    .fold-hinge { position: absolute; transform-style: preserve-3d; backface-visibility: visible; transition: transform .68s cubic-bezier(.2,.8,.2,1); }
+    .fold-hinge.vertical { transform-origin: left center; }
+    .fold-hinge.horizontal { transform-origin: center top; }
+    .card-panels.folded .fold-hinge.vertical { transform: translateZ(var(--fold-depth, .5px)) rotateY(var(--fold-angle)); }
+    .card-panels.folded .fold-hinge.horizontal { transform: translateZ(var(--fold-depth, .5px)) rotateX(var(--fold-angle)); }
+    .panel-artwork { position: absolute; inset: 0; transform-style: preserve-3d; }
+    .card-3d.face-back .panel-artwork { transform: rotateY(180deg); }
     .card-panel::after { content: ""; position: absolute; z-index: 2; inset: 0; pointer-events: none; background: linear-gradient(110deg, rgba(255,255,255,.12), transparent 28%, transparent 78%, rgba(74,65,48,.035)); }
-    .card-panel:first-child { border-radius: 4px 0 0 4px; }
-    .card-panels.horizontal .card-panel:first-child { border-radius: 4px 4px 0 0; }
-    .card-panel:last-child { border-radius: 0 4px 4px 0; }
-    .card-panels.horizontal .card-panel:last-child { border-radius: 0 0 4px 4px; }
+    .card-panel.first-panel { border-radius: 4px 0 0 4px; }
+    .card-panels.horizontal .card-panel.first-panel { border-radius: 4px 4px 0 0; }
+    .card-panel.last-panel { border-radius: 0 4px 4px 0; }
+    .card-panels.horizontal .card-panel.last-panel { border-radius: 0 0 4px 4px; }
     .card-panel.selected { outline: 2px solid #718c69; outline-offset: -2px; z-index: 2; }
     .card-panel img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; user-select: none; }
     .card-text {
@@ -130,19 +138,7 @@
     .fold-seam { position: absolute; z-index: 3; pointer-events: none; opacity: .46; }
     .card-panels.vertical .fold-seam { right: -1px; top: 0; bottom: 0; width: 2px; background: linear-gradient(90deg, rgba(54,50,37,.35), rgba(255,255,255,.8)); }
     .card-panels.horizontal .fold-seam { bottom: -1px; left: 0; right: 0; height: 2px; background: linear-gradient(180deg, rgba(54,50,37,.35), rgba(255,255,255,.8)); }
-    .card-panels.vertical .card-panel.fold-right { transform-origin: left center; transform: rotateY(-24deg); }
-    .card-panels.vertical .card-panel.fold-left { transform-origin: right center; transform: rotateY(24deg); }
-    .card-panels.horizontal .card-panel.fold-right { transform-origin: center top; transform: rotateX(22deg); }
-    .card-panels.horizontal .card-panel.fold-left { transform-origin: center bottom; transform: rotateX(-22deg); }
-    .card-panels[data-fold-style="roll"].vertical .card-panel.fold-right { transform: rotateY(-38deg); }
-    .card-panels[data-fold-style="roll"].vertical .card-panel.fold-left { transform: rotateY(38deg); }
-    .card-panels[data-fold-style="roll"].horizontal .card-panel.fold-right { transform: rotateX(36deg); }
-    .card-panels[data-fold-style="roll"].horizontal .card-panel.fold-left { transform: rotateX(-36deg); }
-    .card-panels[data-fold-style="half"].vertical .card-panel.fold-right { transform: rotateY(-50deg); }
-    .card-panels[data-fold-style="half"].vertical .card-panel.fold-left { transform: rotateY(50deg); }
-    .card-panels[data-fold-style="half"].horizontal .card-panel.fold-right { transform: rotateX(48deg); }
-    .card-panels[data-fold-style="half"].horizontal .card-panel.fold-left { transform: rotateX(-48deg); }
-    .fold-overlay { position: absolute; inset: 0; border: 1px dashed rgba(59,76,58,.33); pointer-events: none; }
+    .card-panels.folded .fold-seam { opacity: 0; }
     .stage-bottom { position: absolute; z-index: 1; bottom: 21px; display: flex; align-items: center; gap: 9px; }
     .stage-pill { background: rgba(255,255,255,.86); border: 1px solid #e9e8e1; border-radius: 20px; padding: 7px 12px; display: flex; align-items: center; gap: 7px; font-size: 9px; color: #6f726a; box-shadow: 0 3px 12px rgba(30,35,28,.04); }
     .stage-pill svg { width: 13px; height: 13px; }
@@ -651,7 +647,12 @@
         els.panelCountLabel.textContent = p.count + (p.count === 1 ? " panel" : " panels");
         els.stageSpec.textContent = (p.width + " × " + p.height + " " + p.unit) + " · " + p.count + " panels";
         els.card.style.setProperty("--card-ratio", p.orientation === "vertical" ? p.width / p.height : p.width / p.height);
-        els.panels.className = "card-panels " + p.orientation;
+        const foldedOffset = ((p.count - 1) / (p.count * 2) * 100) + "%";
+        els.card.style.setProperty("--fold-offset-x", p.orientation === "vertical" ? foldedOffset : "0%");
+        els.card.style.setProperty("--fold-offset-y", p.orientation === "horizontal" ? foldedOffset : "0%");
+        els.card.style.setProperty("--folded-back-right", p.orientation === "vertical" ? "calc(100% - " + (100 / p.count) + "% - 4px)" : "-4px");
+        els.card.style.setProperty("--folded-back-bottom", p.orientation === "horizontal" ? "calc(100% - " + (100 / p.count) + "% - 5px)" : "-5px");
+        els.panels.className = "card-panels " + p.orientation + (p.folded ? " folded" : "");
         els.panels.dataset.foldStyle = p.foldStyle;
         els.card.classList.toggle("folded", p.folded === true);
         els.card.classList.toggle("face-back", p.back === true);
@@ -688,12 +689,14 @@
       function renderPanels(p) {
         els.panels.innerHTML = "";
         const images = activeImages(p);
+        const renderedPanels = [];
         for (let i = 0; i < p.count; i++) {
           const panel = document.createElement("div");
-          panel.className = "card-panel" + (i === p.selected ? " selected" : "");
+          panel.className = "card-panel" + (i === 0 ? " first-panel" : "") + (i === p.count - 1 ? " last-panel" : "") + (i === p.selected ? " selected" : "");
           panel.dataset.index = i;
           if (activeColors(p)[i]) panel.style.backgroundColor = activeColors(p)[i];
-          if (p.folded && i > 0) panel.classList.add(p.directions[i - 1] === "left" ? "fold-left" : "fold-right");
+          const artwork = document.createElement("div");
+          artwork.className = "panel-artwork";
           if (images[i] && images[i].src) {
             const image = document.createElement("img");
             image.src = images[i].src;
@@ -703,12 +706,12 @@
             image.style.objectFit = images[i].fit || "cover";
             image.style.objectPosition = (images[i].x == null ? 50 : images[i].x) + "% " + (images[i].y == null ? 50 : images[i].y) + "%";
             image.style.transform = "scale(" + ((images[i].scale || 100) / 100) + ")";
-            panel.appendChild(image);
+            artwork.appendChild(image);
           } else {
             const empty = document.createElement("div");
             empty.className = "empty-panel";
             empty.innerHTML = icons.image + "<span>Panel " + (i + 1) + "</span>";
-            panel.appendChild(empty);
+            artwork.appendChild(empty);
           }
           activeTexts(p)[i].forEach((layer) => {
             const text = document.createElement("div");
@@ -752,17 +755,13 @@
                 render();
               }
             });
-            panel.appendChild(text);
+            artwork.appendChild(text);
           });
-          if (i < p.count - 1 && !p.folded) {
+          panel.appendChild(artwork);
+          if (i < p.count - 1) {
             const seam = document.createElement("span");
             seam.className = "fold-seam";
             panel.appendChild(seam);
-          }
-          if (p.folded) {
-            const outline = document.createElement("span");
-            outline.className = "fold-overlay";
-            panel.appendChild(outline);
           }
           panel.addEventListener("click", () => { p.selected = i; changed(); });
           panel.addEventListener("pointerdown", (event) => {
@@ -798,8 +797,39 @@
             panel.classList.remove("drag-over");
             if (event.dataTransfer && event.dataTransfer.files.length) loadImageFiles(event.dataTransfer.files, i);
           });
-          els.panels.appendChild(panel);
+          renderedPanels.push(panel);
         }
+        const vertical = p.orientation === "vertical";
+        const foldDepth = p.foldStyle === "roll" ? 0.9 : p.foldStyle === "half" ? 0.65 : 0.45;
+        let parent = els.panels;
+        let remainingPanels = p.count;
+        renderedPanels.forEach((panel, index) => {
+          panel.style.left = "0";
+          panel.style.top = "0";
+          panel.style.width = vertical ? (100 / remainingPanels) + "%" : "100%";
+          panel.style.height = vertical ? "100%" : (100 / remainingPanels) + "%";
+          parent.appendChild(panel);
+          if (index === p.count - 1) return;
+          const hinge = document.createElement("div");
+          hinge.className = "fold-hinge " + p.orientation;
+          hinge.style.setProperty("--fold-angle", (p.directions[index] === "left" ? 180 : -180) + "deg");
+          hinge.style.setProperty("--fold-depth", foldDepth + "px");
+          hinge.style.transitionDelay = (index * 45) + "ms";
+          if (vertical) {
+            hinge.style.left = (100 / remainingPanels) + "%";
+            hinge.style.top = "0";
+            hinge.style.width = (100 * (remainingPanels - 1) / remainingPanels) + "%";
+            hinge.style.height = "100%";
+          } else {
+            hinge.style.left = "0";
+            hinge.style.top = (100 / remainingPanels) + "%";
+            hinge.style.width = "100%";
+            hinge.style.height = (100 * (remainingPanels - 1) / remainingPanels) + "%";
+          }
+          parent.appendChild(hinge);
+          parent = hinge;
+          remainingPanels--;
+        });
       }
       els.card.addEventListener("pointerdown", (event) => {
         if (event.target.closest(".card-text")) return;
@@ -1039,11 +1069,28 @@
         const p = current();
         p.count = clamp(p.count + amount, 2, 6);
         [p.images, p.backImages].forEach((images) => {
+          const previousLength = images.length;
           images.length = p.count;
-          while (images.length < p.count) images.push(null);
+          for (let i = previousLength; i < p.count; i++) images[i] = null;
+        });
+        [p.frontTexts, p.backTexts].forEach((panels) => {
+          panels.length = p.count;
+          for (let i = 0; i < p.count; i++) {
+            if (!Array.isArray(panels[i])) panels[i] = [];
+          }
+        });
+        [p.frontColors, p.backColors].forEach((colors) => {
+          const previousLength = colors.length;
+          colors.length = p.count;
+          for (let i = previousLength; i < p.count; i++) colors[i] = null;
+          for (let i = 0; i < p.count; i++) {
+            if (colors[i] === undefined) colors[i] = null;
+          }
         });
         p.directions.length = p.count - 1;
-        while (p.directions.length < p.count - 1) p.directions.push(p.directions.length % 2 ? "left" : "right");
+        for (let i = 0; i < p.count - 1; i++) {
+          if (p.directions[i] !== "left" && p.directions[i] !== "right") p.directions[i] = i % 2 ? "left" : "right";
+        }
         p.selected = clamp(p.selected, 0, p.count - 1);
         changed();
       }
@@ -1414,9 +1461,12 @@
       $("#panelPlus").addEventListener("click", () => setPanelCount(1));
       $("#foldStyle").addEventListener("change", () => { current().foldStyle = $("#foldStyle").value; changed(); });
       $("#foldBtn").addEventListener("click", () => {
-        current().folded = !current().folded;
-        $("#foldBtn span").textContent = current().folded ? "Unfold card" : "Show folds";
-        changed();
+        const p = current();
+        p.folded = !p.folded;
+        els.card.classList.toggle("folded", p.folded);
+        els.panels.classList.toggle("folded", p.folded);
+        $("#foldBtn span").textContent = p.folded ? "Unfold card" : "Show folds";
+        save();
       });
       $("#flipBtn").addEventListener("click", () => setCardSide(!current().back));
       $("#zoomIn").addEventListener("click", () => { zoom = clamp(zoom + .1, .7, 1.5); render(); });
