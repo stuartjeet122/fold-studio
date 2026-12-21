@@ -24,12 +24,13 @@
     }
 
     * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; overflow: hidden; }
     body { margin: 0; min-width: 320px; background: var(--canvas); color: var(--ink); }
     button, input, select { font: inherit; }
     button { color: inherit; cursor: pointer; }
-    .app-shell { min-height: 100vh; display: flex; flex-direction: column; }
+    .app-shell { height: 100vh; height: 100dvh; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
     .topbar {
-      height: 72px; display: flex; align-items: center; justify-content: space-between;
+      height: 72px; flex: 0 0 72px; display: flex; align-items: center; justify-content: space-between;
       padding: 0 30px; background: var(--paper); border-bottom: 1px solid var(--line); z-index: 4;
     }
     .brand { display: flex; align-items: center; gap: 11px; font: 800 17px Manrope, sans-serif; letter-spacing: -.7px; }
@@ -47,8 +48,8 @@
     .button.primary:hover { background: var(--green-dark); }
     .button.icon-only { padding: 0; width: 38px; }
 
-    .main-layout { flex: 1; min-height: 0; display: grid; grid-template-columns: 220px minmax(360px, 1fr) 318px; }
-    .library { background: #fbfaf7; border-right: 1px solid var(--line); padding: 25px 16px; }
+    .main-layout { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: 220px minmax(360px, 1fr) 318px; overflow: hidden; }
+    .library { position: relative; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; background: #fbfaf7; border-right: 1px solid var(--line); padding: 25px 16px 70px; }
     .eyebrow { color: #999b92; letter-spacing: 1.25px; font-size: 9px; font-weight: 700; text-transform: uppercase; }
     .library-head { display: flex; align-items: center; justify-content: space-between; padding: 0 6px 15px; }
     .add-small { border: 0; background: #eaf0e8; width: 27px; height: 27px; border-radius: 8px; display: grid; place-items: center; color: var(--green); }
@@ -64,7 +65,7 @@
     .project-meta span { font-size: 9px; color: var(--muted); margin-top: 3px; display: block; }
     .library-note { position: absolute; bottom: 20px; width: 180px; line-height: 1.6; font-size: 10px; color: #999b92; }
 
-    .workspace { min-width: 0; background: #f5f4f0; display: flex; flex-direction: column; overflow: hidden; }
+    .workspace { min-width: 0; min-height: 0; background: #f5f4f0; display: flex; flex-direction: column; overflow: hidden; }
     .workspace-toolbar { height: 58px; flex: 0 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 0 25px; border-bottom: 1px solid #eae9e3; }
     .breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 11px; color: #85877f; }
     .breadcrumb strong { color: #444840; font-weight: 600; }
@@ -75,7 +76,7 @@
     .tool-btn:disabled { opacity: .35; cursor: default; }
     .zoom-label { font-size: 10px; color: #74776f; min-width: 32px; text-align: center; }
     .stage {
-      min-height: 390px; flex: 1; position: relative; display: grid; place-items: center; overflow: hidden;
+      min-height: 0; flex: 1; position: relative; display: grid; place-items: center; overflow: hidden;
       isolation: isolate; background-color: #f1f0eb;
       background-image: radial-gradient(ellipse at 50% 43%, rgba(255,255,255,.92), rgba(255,255,255,.24) 46%, transparent 74%), radial-gradient(#d8d8d0 .7px, transparent .7px);
       background-size: 100% 100%, 22px 22px;
@@ -150,7 +151,7 @@
     .fold-guide { position: absolute; z-index: 1; right: 22px; bottom: 23px; display: flex; align-items: center; gap: 7px; font-size: 9px; color: #9a9c95; }
     .fold-guide i { display: block; width: 17px; border-top: 1px dashed #a8aa9f; }
 
-    .inspector { background: var(--paper); border-left: 1px solid var(--line); overflow-y: auto; padding: 22px 19px 30px; }
+    .inspector { min-height: 0; background: var(--paper); border-left: 1px solid var(--line); overflow-y: auto; overscroll-behavior: contain; padding: 22px 19px 30px; }
     .inspector-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 19px; }
     .inspector-title h1 { font: 700 15px Manrope, sans-serif; margin: 0; letter-spacing: -.4px; }
     .more-btn { background: transparent; border: 0; color: #8d8f87; padding: 4px; display: grid; place-items: center; }
@@ -237,6 +238,7 @@
     .print-root { display: none; }
     @media print {
       @page { margin: 0; }
+      html, body { width: auto; height: auto; overflow: visible; }
       body { background: white; }
       .app-shell { display: none !important; }
       .print-root { display: block; }
@@ -271,9 +273,9 @@
       .scene { width: 84%; }
     }
     @media (max-width: 850px) {
-      .topbar { height: 62px; padding: 0 15px; }
+      .topbar { height: 62px; flex-basis: 62px; padding: 0 15px; }
       .main-layout { grid-template-columns: minmax(0, 1fr) 290px; grid-template-rows: auto minmax(0, 1fr); }
-      .library { grid-column: 1 / -1; grid-row: 1; display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-right: 0; border-bottom: 1px solid var(--line); overflow-x: auto; }
+      .library { grid-column: 1 / -1; grid-row: 1; display: flex; align-items: center; gap: 12px; min-height: 0; padding: 8px 14px; border-right: 0; border-bottom: 1px solid var(--line); overflow-x: auto; overflow-y: hidden; }
       .library-head { flex: 0 0 auto; padding: 0; gap: 8px; }
       .project-list { display: flex; gap: 5px; width: max-content; }
       .project-item { width: auto; flex: 0 0 auto; padding: 5px 8px; }
@@ -289,32 +291,39 @@
       .stage-caption { left: 15px; }
     }
     @media (max-width: 620px) {
-      .topbar { height: 58px; }
+      .topbar { height: 58px; flex-basis: 58px; }
       .brand { font-size: 15px; gap: 7px; }
       .brand-mark { width: 28px; height: 28px; }
       .top-center { display: none; }
       .top-actions { gap: 6px; }
       .top-actions .button { height: 34px; padding: 0 9px; font-size: 10px; }
       .top-actions .button.icon-only { width: 34px; }
-      .main-layout { display: flex; flex-direction: column; }
-      .library { padding: 8px 12px; }
+      .main-layout { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(200px, 42vh) minmax(0, 1fr); }
+      .library { grid-column: 1; grid-row: 1; padding: 8px 12px; }
       .project-list { flex: 0 0 auto; }
-      .workspace { flex: 0 0 auto; }
+      .workspace { grid-column: 1; grid-row: 2; }
       .workspace-toolbar { height: 48px; padding: 0 8px; }
       .tool-btn { width: 27px; height: 29px; }
       .zoom-label { min-width: 27px; }
       .breadcrumb { font-size: 10px; }
-      .stage { min-height: 340px; height: 45vh; max-height: 460px; }
-      .scene { height: 250px; min-height: 220px; width: 86%; }
-      .card-3d { width: min(100%, 390px); }
+      .stage { height: auto; min-height: 0; max-height: none; }
+      .scene { height: 100%; min-height: 0; width: 86%; }
+      .card-3d { width: min(100%, calc(min(30vh, 260px) * var(--card-ratio))); }
       .stage-caption { top: 15px; font-size: 9px; }
       .fold-guide { display: none; }
       .stage-bottom { bottom: 13px; }
-      .inspector { border-left: 0; border-top: 1px solid var(--line); overflow: visible; padding: 18px 17px 30px; }
+      .inspector { grid-column: 1; grid-row: 3; border-left: 0; border-top: 1px solid var(--line); overflow-y: auto; padding: 18px 17px 30px; }
       .inspector-title { margin-bottom: 15px; }
       .section { padding: 14px 0; }
       .project-name { display: none; }
       .saved-status { font-size: 9px; }
+    }
+    @media (max-height: 620px) and (min-width: 621px) {
+      .workspace-toolbar { height: 46px; }
+      .scene { height: min(52vh, 100%, 380px); min-height: 0; }
+      .card-3d { width: min(100%, calc(min(52vh, 380px) * var(--card-ratio))); }
+      .stage-caption { top: 12px; }
+      .stage-bottom { bottom: 12px; }
     }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
   </style>
