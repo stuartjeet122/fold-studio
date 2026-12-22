@@ -141,7 +141,7 @@
     .card-3d.folded { transform: translate3d(var(--fold-offset-x, 0%), var(--fold-offset-y, 0%), 0) rotateX(var(--rotation-x, 7deg)) rotateY(var(--rotation-y, -12deg)) scale(var(--zoom, 1)); }
     .card-3d.face-back { transform: rotateX(var(--rotation-x, 7deg)) rotateY(calc(var(--rotation-y, -12deg) + 180deg)) scale(var(--zoom, 1)); }
     .card-3d.face-back.folded { transform: translate3d(var(--fold-offset-x, 0%), var(--fold-offset-y, 0%), 0) rotateX(var(--rotation-x, 7deg)) rotateY(calc(var(--rotation-y, -12deg) + 180deg)) scale(var(--zoom, 1)); }
-    .card-3d.face-back::before { transform: translate3d(3px, 5px, 8px); }
+    .card-3d.face-back::before { display: none; }
     .card-3d.folded::before { right: var(--folded-back-right, -4px); bottom: var(--folded-back-bottom, -5px); }
     .card-panels { position: absolute; z-index: 1; inset: 0; display: grid; transform-style: preserve-3d; min-width: 0; min-height: 0; }
     .card-3d.face-back .card-panels { transform: translateZ(-4px); }
