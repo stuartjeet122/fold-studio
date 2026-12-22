@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f4f0">
+  <link rel="manifest" href="/manifest.webmanifest">
   <title>Fold Studio — Card designer</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -26,6 +27,7 @@
     * { box-sizing: border-box; }
     html, body { width: 100%; height: 100%; overflow: hidden; }
     body { margin: 0; min-width: 320px; background: var(--canvas); color: var(--ink); }
+    [hidden] { display: none !important; }
     button, input, select { font: inherit; }
     button { color: inherit; cursor: pointer; }
     .app-shell { height: 100vh; height: 100dvh; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
@@ -36,6 +38,43 @@
     .brand { display: flex; align-items: center; gap: 11px; font: 800 17px Manrope, sans-serif; letter-spacing: -.7px; }
     .brand-mark { width: 31px; height: 31px; border-radius: 10px; background: var(--green); color: white; display: grid; place-items: center; }
     .brand-mark svg { width: 17px; }
+    .project-home {
+      position: fixed; inset: 0; z-index: 30; overflow-y: auto;
+      background:
+        radial-gradient(circle at 82% 12%, rgba(215,237,155,.34), transparent 24rem),
+        radial-gradient(circle at 12% 82%, rgba(53,93,75,.12), transparent 30rem),
+        #f7f7f2;
+    }
+    .home-nav { height: 76px; max-width: 1180px; margin: 0 auto; padding: 0 28px; display: flex; align-items: center; justify-content: space-between; }
+    .home-nav .brand { text-decoration: none; color: var(--ink); }
+    .home-main { max-width: 1180px; margin: 0 auto; padding: 44px 28px 70px; }
+    .home-hero { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 30px; margin-bottom: 36px; }
+    .home-kicker { color: var(--green); font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; margin-bottom: 12px; }
+    .home-hero h1 { margin: 0; max-width: 680px; font: 800 clamp(38px, 6vw, 72px)/.94 Manrope,sans-serif; letter-spacing: -.055em; }
+    .home-hero p { max-width: 520px; margin: 18px 0 0; color: #74776f; font-size: 15px; line-height: 1.6; }
+    .home-create { height: 48px; border: 0; border-radius: 14px; padding: 0 20px; background: var(--green); color: white; font-weight: 800; box-shadow: 0 14px 30px rgba(53,93,75,.22); }
+    .project-toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .project-toolbar h2 { margin: 0; font: 800 18px Manrope,sans-serif; }
+    .project-count { color: #85877f; font-size: 12px; }
+    .project-tools { display:flex; align-items:center; gap:8px; }
+    .project-search { width:210px; height:34px; border:1px solid #dedfd8; border-radius:9px; background:white; padding:0 10px; font:600 11px Manrope,sans-serif; }
+    .project-sort { height:34px; border:1px solid #dedfd8; border-radius:9px; background:white; font:600 11px Manrope,sans-serif; padding:0 8px; }
+    .project-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 18px; }
+    .project-card { border: 1px solid rgba(48,56,45,.10); background: rgba(255,255,255,.86); border-radius: 20px; padding: 10px; text-align: left; min-width: 0; box-shadow: 0 16px 45px rgba(49,55,43,.06); transition: transform .2s ease, box-shadow .2s ease; }
+    .project-card:hover { transform: translateY(-4px); box-shadow: 0 22px 55px rgba(49,55,43,.12); }
+    .project-card { position:relative; }
+    .project-card-open { width:100%; border:0; background:transparent; padding:0; color:inherit; text-align:left; cursor:pointer; }
+    .project-favorite { position:absolute; right:18px; top:18px; z-index:2; width:30px; height:30px; border:1px solid #dedfd8; border-radius:50%; background:white; cursor:pointer; }
+    .project-card-preview { height: 190px; border-radius: 14px; display: grid; place-items: center; background: #eceae2; overflow: hidden; }
+    .project-card-preview-inner { width: 72%; aspect-ratio: 1.48; background: white; border-radius: 5px; box-shadow: 0 14px 30px rgba(47,50,41,.18); display: grid; grid-template-columns: repeat(3,1fr); overflow: hidden; }
+    .project-card-preview-inner i { border-right: 1px solid rgba(50,55,45,.12); background: #e8eadf; }
+    .project-card-preview-inner i:last-child { border-right: 0; }
+    .project-card-preview-inner i.has-image { background: #75806d; }
+    .project-card-info { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; padding: 13px 7px 8px; }
+    .project-card-info b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 15px Manrope,sans-serif; }
+    .project-card-info span { display: block; color: #8a8c84; font-size: 11px; margin-top: 4px; }
+    .project-card-arrow { width: 34px; height: 34px; border-radius: 50%; border: 1px solid #e5e6df; background: white; display: grid; place-items: center; }
+    .project-empty { grid-column: 1/-1; border: 1px dashed #ccd0c5; border-radius: 20px; padding: 55px 20px; text-align: center; color: #85877f; background: rgba(255,255,255,.45); }
     .top-center { display: flex; align-items: center; gap: 10px; }
     .project-name { border: 0; background: transparent; padding: 8px; width: min(250px, 30vw); text-align: center; font-weight: 600; color: #4c5049; outline: none; }
     .saved-status { color: var(--muted); font-size: 11px; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
@@ -103,10 +142,10 @@
     .card-3d.face-back { transform: rotateX(var(--rotation-x, 7deg)) rotateY(calc(var(--rotation-y, -12deg) + 180deg)) scale(var(--zoom, 1)); }
     .card-3d.face-back.folded { transform: translate3d(var(--fold-offset-x, 0%), var(--fold-offset-y, 0%), 0) rotateX(var(--rotation-x, 7deg)) rotateY(calc(var(--rotation-y, -12deg) + 180deg)) scale(var(--zoom, 1)); }
     .card-3d.folded::before { right: var(--folded-back-right, -4px); bottom: var(--folded-back-bottom, -5px); }
-    .card-panels { position: absolute; z-index: 1; inset: 0; display: block; transform-style: preserve-3d; }
+    .card-panels { position: absolute; z-index: 1; inset: 0; display: grid; transform-style: preserve-3d; min-width: 0; min-height: 0; }
     .card-3d.face-back .card-panels { transform: translateZ(-4px); }
     .card-panel {
-      position: absolute; min-width: 0; min-height: 0; overflow: hidden;
+      position: relative; min-width: 0; min-height: 0; overflow: hidden;
       background-color: #ebe8de; background-image: linear-gradient(135deg, rgba(255,255,255,.58), transparent 53%);
       border: 1px solid rgba(77,81,69,.15); box-shadow: inset 0 1px rgba(255,255,255,.72), inset 0 -1px rgba(72,66,50,.045);
       transform-style: preserve-3d; transition: transform .65s cubic-bezier(.2,.8,.2,1), background-color .2s;
@@ -216,6 +255,10 @@
     .template-callout select { flex: 1; }
     .template-callout .button { height: 36px; padding: 0 9px; font-size: 9px; }
     .image-options { margin-top: 12px; }
+    .image-flip-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
+    .image-flip-controls .button { height: 32px; font-size: 9px; }
+    .image-flip-controls .button.active { border-color: #779377; background: #eef3eb; color: var(--green); }
+    .mobile-nav { display: none; }
     .range-row { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
     .range-row label { font-size: 9px; color: #777a72; }
     .range-row output { font-size: 9px; color: #686b63; min-width: 30px; text-align: right; }
@@ -269,6 +312,9 @@
       .scene { width: 84%; }
     }
     @media (max-width: 850px) {
+      .project-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .home-hero { grid-template-columns: 1fr; }
+      .home-create { justify-self: start; }
       .topbar { height: 62px; flex-basis: 62px; padding: 0 15px; }
       .main-layout { grid-template-columns: minmax(0, 1fr) 290px; grid-template-rows: auto minmax(0, 1fr); }
       .library { grid-column: 1 / -1; grid-row: 1; display: flex; align-items: center; gap: 12px; min-height: 0; padding: 8px 14px; border-right: 0; border-bottom: 1px solid var(--line); overflow-x: auto; overflow-y: hidden; }
@@ -287,6 +333,13 @@
       .stage-caption { left: 15px; }
     }
     @media (max-width: 620px) {
+      .home-nav { height: 64px; padding: 0 18px; }
+      .home-main { padding: 28px 18px 50px; }
+      .home-hero { margin-bottom: 28px; }
+      .home-hero h1 { font-size: 43px; }
+      .home-hero p { font-size: 14px; }
+      .project-grid { grid-template-columns: 1fr; }
+      .project-card-preview { height: 175px; }
       .topbar { height: 58px; flex-basis: 58px; }
       .brand { font-size: 15px; gap: 7px; }
       .brand-mark { width: 28px; height: 28px; }
@@ -294,10 +347,11 @@
       .top-actions { gap: 6px; }
       .top-actions .button { height: 34px; padding: 0 9px; font-size: 10px; }
       .top-actions .button.icon-only { width: 34px; }
-      .main-layout { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(200px, 42vh) minmax(0, 1fr); }
+      .app-shell { padding-bottom: 58px; }
+      .main-layout { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
       .library { grid-column: 1; grid-row: 1; padding: 8px 12px; }
       .project-list { flex: 0 0 auto; }
-      .workspace { grid-column: 1; grid-row: 2; }
+      .workspace { grid-column: 1; grid-row: 1; }
       .workspace-toolbar { height: 48px; padding: 0 8px; }
       .tool-btn { width: 27px; height: 29px; }
       .zoom-label { min-width: 27px; }
@@ -308,7 +362,19 @@
       .stage-caption { top: 15px; font-size: 9px; }
       .fold-guide { display: none; }
       .stage-bottom { bottom: 13px; }
-      .inspector { grid-column: 1; grid-row: 3; border-left: 0; border-top: 1px solid var(--line); overflow-y: auto; padding: 18px 17px 30px; }
+      .inspector { grid-column: 1; grid-row: 1; border-left: 0; border-top: 1px solid var(--line); overflow-y: auto; padding: 18px 17px 30px; }
+      body.mobile-preview .workspace { display: flex; }
+      body.mobile-preview .library, body.mobile-preview .inspector { display: none; }
+      body.mobile-cards .library { display: flex; align-items: flex-start; flex-direction: column; overflow-y: auto; }
+      body.mobile-cards .workspace, body.mobile-cards .inspector { display: none; }
+      body.mobile-edit .inspector { display: block; }
+      body.mobile-edit .workspace, body.mobile-edit .library { display: none; }
+      body.mobile-preview .workspace { grid-column: 1; grid-row: 1; }
+      body.mobile-cards .library { grid-column: 1; grid-row: 1; }
+      body.mobile-edit .inspector { grid-column: 1; grid-row: 1; }
+      .mobile-nav { display: grid; position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; height: 58px; grid-template-columns: repeat(3, 1fr); background: var(--paper); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+      .mobile-nav button { border: 0; background: transparent; color: #777a72; font-size: 10px; font-weight: 700; }
+      .mobile-nav button.active { color: var(--green); background: #f2f5ef; }
       .inspector-title { margin-bottom: 15px; }
       .section { padding: 14px 0; }
       .project-name { display: none; }
@@ -324,13 +390,38 @@
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
   </style>
 </head>
-<body>
+<body class="mobile-preview">
+  <section id="projectHome" class="project-home" aria-label="Card projects">
+    <nav class="home-nav">
+      <div class="brand"><span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6.5 12 3l8 3.5v11L12 21l-8-3.5v-11Z"/><path d="m4 6.5 8 4 8-4M12 10.5V21m-4-15v11"/></svg></span>fold<span style="font-weight:500;color:#71806e">studio</span></div>
+      <button id="homeCreateBtn" class="home-create">+ New card</button>
+    </nav>
+    <main class="home-main">
+      <div class="home-hero">
+        <div>
+          <div class="home-kicker">Card studio</div>
+          <h1>Make a card worth opening.</h1>
+          <p>Design thoughtful folded cards, add artwork and words, then export print-ready results.</p>
+        </div>
+        <button id="homeCreateBtnSecondary" class="home-create">Create a card</button>
+      </div>
+      <div class="project-toolbar">
+        <h2>Your cards</h2>
+        <div class="project-tools">
+          <input id="projectSearch" class="project-search" type="search" placeholder="Search cards" aria-label="Search cards">
+          <select id="projectSort" class="project-sort" aria-label="Sort cards"><option value="recent">Recent</option><option value="name">Name</option><option value="favorite">Favorites</option></select>
+          <span id="projectCount" class="project-count">0 cards</span>
+        </div>
+      </div>
+      <div id="projectGrid" class="project-grid"></div>
+    </main>
+  </section>
   <div class="app-shell">
     <header class="topbar">
-      <a class="brand" href="#" aria-label="Fold Studio home">
+      <button id="homeBtn" class="brand" aria-label="Fold Studio home" style="border:0;background:transparent;padding:0">
         <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6.5 12 3l8 3.5v11L12 21l-8-3.5v-11Z"/><path d="m4 6.5 8 4 8-4M12 10.5V21m-4-15v11"/></svg></span>
         fold<span style="font-weight:500;color:#71806e">studio</span>
-      </a>
+      </button>
       <div class="top-center">
         <input id="projectName" class="project-name" aria-label="Project name" value="Sunday in the garden">
         <span class="saved-status">Saved</span>
@@ -423,6 +514,10 @@
             <div class="range-row"><label for="imageScale">Scale</label><div class="range-control"><input id="imageScale" type="range" min="100" max="250" value="100"></div><output id="scaleOutput">100%</output></div>
             <div class="range-row"><label for="imageX">Horizontal</label><div class="range-control"><input id="imageX" type="range" min="0" max="100" value="50"></div><output id="xOutput">50%</output></div>
             <div class="range-row"><label for="imageY">Vertical</label><div class="range-control"><input id="imageY" type="range" min="0" max="100" value="50"></div><output id="yOutput">50%</output></div>
+            <div class="image-flip-controls">
+              <button type="button" id="flipImageHorizontal" class="button">Flip horizontal</button>
+              <button type="button" id="flipImageVertical" class="button">Flip vertical</button>
+            </div>
             <div class="secondary-actions"><button id="replaceBtn" class="button">Replace image</button><button id="removeImageBtn" class="button danger">Remove</button></div>
           </div>
           <div id="assetLibrary"></div>
@@ -445,11 +540,16 @@
   </div>
   <div id="printRoot" class="print-root" aria-hidden="true"></div>
   <div id="toast" class="toast" role="status"></div>
+  <nav class="mobile-nav" aria-label="Mobile navigation">
+    <button type="button" data-mobile-view="cards">Cards</button>
+    <button type="button" data-mobile-view="preview" class="active">Preview</button>
+    <button type="button" data-mobile-view="edit">Edit</button>
+  </nav>
 
   <script>
     (function () {
       "use strict";
-      const STORAGE_KEY = "foldstudio.projects.v1";
+
       const icons = {
         card: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg>',
         image: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg>'
@@ -487,16 +587,11 @@
           directions: ["right", "left"], selected: 0, back: false,
           images: [null, null, null], backImages: [null, null, null],
           frontTexts: [[], [], []], backTexts: [[], [], []],
-          frontColors: [], backColors: [], rotationX: 7, rotationY: -12
+          frontColors: [], backColors: [], rotationX: 7, rotationY: -12,
+          favorite: false, updatedAt: Date.now()
         };
       }
       function loadProjects() {
-        try {
-          const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-          if (Array.isArray(parsed) && parsed.length) return parsed.map(normalizeProject);
-        } catch (error) {
-          console.warn("Could not read saved card projects.", error);
-        }
         return [newProject("Sunday in the garden")];
       }
       function normalizeProject(project) {
@@ -516,12 +611,20 @@
         card.backTexts = normalizeTextPanels(card.backTexts, card.count);
         card.frontColors = Array.isArray(card.frontColors) ? card.frontColors : [];
         card.backColors = Array.isArray(card.backColors) ? card.backColors : [];
+        card.favorite = Boolean(card.favorite);
+        card.updatedAt = Number(card.updatedAt) || 0;
         return card;
       }
       function current() { return projects.find((project) => project.id === activeId) || projects[0]; }
       function activeImages(p) { return p.back ? p.backImages : p.images; }
       function activeTexts(p) { return p.back ? p.backTexts : p.frontTexts; }
       function activeColors(p) { return p.back ? p.backColors : p.frontColors; }
+      function imageTransform(image) {
+        const scale = (image.scale || 100) / 100;
+        const flipX = image.flipX ? -1 : 1;
+        const flipY = image.flipY ? -1 : 1;
+        return "scale(" + scale + ") scale(" + flipX + "," + flipY + ")";
+      }
       function setCardSide(back) {
         const p = current();
         if (p.back === back) return;
@@ -581,34 +684,29 @@
       }
       function save(recordHistory) {
         if (recordHistory !== false) trackHistory(recordHistory === "group");
+        if (current()) current().updatedAt = Date.now();
         updateHistoryButtons();
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(projects));
-          document.querySelector(".saved-status").textContent = remoteStorage ? "Saved on server" : "Saved on device";
-        } catch (error) {
-          document.querySelector(".saved-status").textContent = "Storage full";
-          showToast("Could not save this image. Try a smaller file.");
-          console.error("Could not save card projects.", error);
+        if (!remoteStorage) {
+          document.querySelector(".saved-status").textContent = "Server unavailable";
+          return;
         }
-        if (remoteStorage) {
-          document.querySelector(".saved-status").textContent = "Saving…";
-          clearTimeout(remoteSaveTimer);
-          remoteSaveTimer = setTimeout(async () => {
-            try {
-              const response = await fetch("/api/cards", {
-                method: "PUT",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ projects })
-              });
-              if (!response.ok) throw new Error("Server returned " + response.status);
-              document.querySelector(".saved-status").textContent = "Saved on server";
-            } catch (error) {
-              document.querySelector(".saved-status").textContent = "Server save failed";
-              showToast("Server save failed. Your browser copy is still available.");
-              console.error("Could not save card projects to the server.", error);
-            }
-          }, 350);
-        }
+        document.querySelector(".saved-status").textContent = "Saving…";
+        clearTimeout(remoteSaveTimer);
+        remoteSaveTimer = setTimeout(async () => {
+          try {
+            const response = await fetch("/api/cards", {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ projects })
+            });
+            if (!response.ok) throw new Error("Server returned " + response.status);
+            document.querySelector(".saved-status").textContent = "Saved on server";
+          } catch (error) {
+            document.querySelector(".saved-status").textContent = "Server save failed";
+            showToast("Server save failed.");
+            console.error("Could not save card projects to the server.", error);
+          }
+        }, 350);
       }
       function applyHistory(direction) {
         const project = current();
@@ -705,7 +803,7 @@
             image.decoding = "async";
             image.style.objectFit = images[i].fit || "cover";
             image.style.objectPosition = (images[i].x == null ? 50 : images[i].x) + "% " + (images[i].y == null ? 50 : images[i].y) + "%";
-            image.style.transform = "scale(" + ((images[i].scale || 100) / 100) + ")";
+            image.style.transform = imageTransform(images[i]);
             artwork.appendChild(image);
           } else {
             const empty = document.createElement("div");
@@ -799,37 +897,10 @@
           });
           renderedPanels.push(panel);
         }
-        const vertical = p.orientation === "vertical";
-        const foldDepth = p.foldStyle === "roll" ? 0.9 : p.foldStyle === "half" ? 0.65 : 0.45;
-        let parent = els.panels;
-        let remainingPanels = p.count;
-        renderedPanels.forEach((panel, index) => {
-          panel.style.left = "0";
-          panel.style.top = "0";
-          panel.style.width = vertical ? (100 / remainingPanels) + "%" : "100%";
-          panel.style.height = vertical ? "100%" : (100 / remainingPanels) + "%";
-          parent.appendChild(panel);
-          if (index === p.count - 1) return;
-          const hinge = document.createElement("div");
-          hinge.className = "fold-hinge " + p.orientation;
-          hinge.style.setProperty("--fold-angle", (p.directions[index] === "left" ? 180 : -180) + "deg");
-          hinge.style.setProperty("--fold-depth", foldDepth + "px");
-          hinge.style.transitionDelay = (index * 45) + "ms";
-          if (vertical) {
-            hinge.style.left = (100 / remainingPanels) + "%";
-            hinge.style.top = "0";
-            hinge.style.width = (100 * (remainingPanels - 1) / remainingPanels) + "%";
-            hinge.style.height = "100%";
-          } else {
-            hinge.style.left = "0";
-            hinge.style.top = (100 / remainingPanels) + "%";
-            hinge.style.width = "100%";
-            hinge.style.height = (100 * (remainingPanels - 1) / remainingPanels) + "%";
-          }
-          parent.appendChild(hinge);
-          parent = hinge;
-          remainingPanels--;
-        });
+        els.panels.style.gridTemplateColumns = p.orientation === "vertical" ? "repeat(" + p.count + ", minmax(0, 1fr))" : "1fr";
+        els.panels.style.gridTemplateRows = p.orientation === "horizontal" ? "repeat(" + p.count + ", minmax(0, 1fr))" : "1fr";
+        els.panels.style.gap = p.folded ? "2px" : "0";
+        renderedPanels.forEach((panel) => els.panels.appendChild(panel));
       }
       els.card.addEventListener("pointerdown", (event) => {
         if (event.target.closest(".card-text")) return;
@@ -1050,6 +1121,8 @@
         els.xOutput.value = (image.x == null ? 50 : image.x) + "%";
         els.yOutput.value = (image.y == null ? 50 : image.y) + "%";
         document.querySelectorAll("#fitControl button").forEach((button) => button.classList.toggle("active", button.dataset.fit === (image.fit || "cover")));
+        $("#flipImageHorizontal").classList.toggle("active", !!image.flipX);
+        $("#flipImageVertical").classList.toggle("active", !!image.flipY);
       }
       function renderFoldDirections(p) {
         els.directionList.innerHTML = "";
@@ -1106,7 +1179,64 @@
         projects.unshift(p);
         activeId = p.id;
         zoom = 1;
-        save(); render(); els.projectName.focus(); els.projectName.select();
+        save(); render(); openProject(p.id); els.projectName.focus(); els.projectName.select();
+      }
+      function renderProjectHome() {
+        const grid = $("#projectGrid");
+        if (!grid) return;
+        grid.innerHTML = "";
+        const query = ($("#projectSearch")?.value || "").trim().toLowerCase();
+        const sort = $("#projectSort")?.value || "recent";
+        let visible = projects.filter((project) => project.name.toLowerCase().includes(query));
+        if (sort === "name") visible.sort((a, b) => a.name.localeCompare(b.name));
+        else if (sort === "favorite") visible.sort((a, b) => Number(b.favorite) - Number(a.favorite) || b.updatedAt - a.updatedAt);
+        else visible.sort((a, b) => b.updatedAt - a.updatedAt);
+        $("#projectCount").textContent = visible.length + (visible.length === 1 ? " card" : " cards");
+        if (!visible.length) {
+          grid.innerHTML = '<div class="project-empty"><b>No cards yet.</b><br><br>Create your first card to begin.</div>';
+          return;
+        }
+        visible.forEach((project) => {
+          const card = document.createElement("div");
+          card.type = "button";
+          card.className = "project-card";
+          const open = document.createElement("button");
+          open.type = "button";
+          open.className = "project-card-open";
+          const hasImages = project.images.concat(project.backImages).filter(Boolean).length;
+          open.innerHTML = '<div class="project-card-preview"><div class="project-card-preview-inner">' +
+            Array.from({ length: Math.min(project.count || 3, 6) }, (_, index) =>
+              '<i class="' + (hasImages && index < hasImages ? "has-image" : "") + '"></i>').join("") +
+            '</div></div><div class="project-card-info"><div><b></b><span></span></div><span class="project-card-arrow">→</span></div>';
+          open.querySelector(".project-card-info b").textContent = project.name;
+          open.querySelector(".project-card-info div span").textContent = (project.width + " × " + project.height + " " + project.unit + " · " + (project.count || 3) + " panels");
+          open.addEventListener("click", () => openProject(project.id));
+          const favorite = document.createElement("button");
+          favorite.type = "button";
+          favorite.className = "project-favorite";
+          favorite.title = project.favorite ? "Remove from favorites" : "Add to favorites";
+          favorite.textContent = project.favorite ? "★" : "☆";
+          favorite.addEventListener("click", () => {
+            project.favorite = !project.favorite;
+            project.updatedAt = Date.now();
+            save(false);
+            renderProjectHome();
+          });
+          card.append(open, favorite);
+          grid.appendChild(card);
+        });
+      }
+      function openProject(id) {
+        if (id) activeId = id;
+        $("#projectHome").hidden = true;
+        document.body.classList.add("in-project");
+        zoom = 1;
+        render();
+      }
+      function showProjectHome() {
+        $("#projectHome").hidden = false;
+        document.body.classList.remove("in-project");
+        renderProjectHome();
       }
       function templateText(text, options) {
         return Object.assign({
@@ -1277,6 +1407,8 @@
       function exportPdf() {
         const p = current();
         const bleedMm = clamp(Number($("#bleedAmount").value) || 0, 0, 10);
+        if (bleedMm < 3) showToast("Print preflight: 3 mm bleed is recommended.");
+        if (p.width < 5 || p.height < 5) showToast("Print preflight: card dimensions are unusually small.");
         const bleed = Math.round((bleedMm / 10 / unitFactors[p.unit]) * 10000) / 10000;
         const pageWidth = Math.round((p.width + bleed * 2) * 10000) / 10000;
         const pageHeight = Math.round((p.height + bleed * 2) * 10000) / 10000;
@@ -1326,7 +1458,7 @@
               image.style.width = "calc(100% + " + (leftBleed + rightBleed) + p.unit + ")";
               image.style.height = "calc(100% + " + (bleed * 2) + p.unit + ")";
               image.style.objectPosition = (artwork.x == null ? 50 : artwork.x) + "% " + (artwork.y == null ? 50 : artwork.y) + "%";
-              image.style.transform = "scale(" + ((artwork.scale || 100) / 100) + ")";
+              image.style.transform = imageTransform(artwork);
               panel.appendChild(image);
             }
             (texts[i] || []).forEach((layer) => {
@@ -1363,8 +1495,9 @@
       }
       async function initializeStorage() {
         if (location.protocol !== "http:" && location.protocol !== "https:") {
-          document.querySelector(".saved-status").textContent = "Saved on device";
+          document.querySelector(".saved-status").textContent = "Server required";
           render();
+          renderProjectHome();
           return;
         }
         try {
@@ -1398,14 +1531,21 @@
             }
           }
           render();
+          renderProjectHome();
           save();
         } catch (error) {
-          document.querySelector(".saved-status").textContent = "Saved on device";
-          console.warn("Server storage is unavailable; using this device instead.", error);
+          document.querySelector(".saved-status").textContent = "Server unavailable";
+          console.warn("Server storage is unavailable.", error);
           render();
+          renderProjectHome();
         }
       }
 
+      $("#homeCreateBtn").addEventListener("click", addProject);
+      $("#homeCreateBtnSecondary").addEventListener("click", addProject);
+      $("#projectSearch").addEventListener("input", renderProjectHome);
+      $("#projectSort").addEventListener("change", renderProjectHome);
+      $("#homeBtn").addEventListener("click", showProjectHome);
       $("#newCardBtn").addEventListener("click", addProject);
       $("#templateBtn").addEventListener("click", useTemplate);
       $("#addTextBtn").addEventListener("click", addTextLayer);
@@ -1497,6 +1637,20 @@
         const image = activeImages(current())[current().selected]; if (!image) return;
         image.fit = button.dataset.fit; save(); render();
       }));
+      $("#flipImageHorizontal").addEventListener("click", () => {
+        const image = activeImages(current())[current().selected]; if (!image) return;
+        image.flipX = !image.flipX; save(); renderPanels(current());
+      });
+      $("#flipImageVertical").addEventListener("click", () => {
+        const image = activeImages(current())[current().selected]; if (!image) return;
+        image.flipY = !image.flipY; save(); renderPanels(current());
+      });
+      document.querySelectorAll("[data-mobile-view]").forEach((button) => button.addEventListener("click", () => {
+        const view = button.dataset.mobileView;
+        document.body.classList.remove("mobile-cards", "mobile-preview", "mobile-edit");
+        document.body.classList.add("mobile-" + view);
+        document.querySelectorAll("[data-mobile-view]").forEach((item) => item.classList.toggle("active", item === button));
+      }));
       $("#exportBtn").addEventListener("click", exportPdf);
       window.addEventListener("afterprint", () => { els.printRoot.innerHTML = ""; });
       document.addEventListener("keydown", (event) => {
@@ -1509,6 +1663,9 @@
         else if (key === "z") { event.preventDefault(); applyHistory("undo"); }
         else if (key === "y") { event.preventDefault(); applyHistory("redo"); }
       });
+      if ("serviceWorker" in navigator && (location.protocol === "http:" || location.protocol === "https:")) {
+        navigator.serviceWorker.register("/sw.js").catch((error) => console.warn("Could not register service worker.", error));
+      }
       initializeStorage();
     }());
   </script>
