@@ -147,6 +147,11 @@
     .card-3d.face-back::before { display: none; }
     .card-3d.folded::before { right: var(--folded-back-right, -4px); bottom: var(--folded-back-bottom, -5px); }
     .card-panels { position: absolute; z-index: 1; inset: 0; display: grid; transform-style: preserve-3d; min-width: 0; min-height: 0; }
+    .card-panels.folded { gap: 7px !important; filter: drop-shadow(0 10px 10px rgba(45,48,39,.16)); }
+    .card-panels.folded.vertical .card-panel:nth-child(odd) { transform: perspective(900px) rotateY(-2deg) scale(.985); transform-origin: right center; }
+    .card-panels.folded.vertical .card-panel:nth-child(even) { transform: perspective(900px) rotateY(2deg) scale(.985); transform-origin: left center; }
+    .card-panels.folded.horizontal .card-panel:nth-child(odd) { transform: perspective(900px) rotateX(2deg) scale(.985); transform-origin: center bottom; }
+    .card-panels.folded.horizontal .card-panel:nth-child(even) { transform: perspective(900px) rotateX(-2deg) scale(.985); transform-origin: center top; }
     .card-3d.face-back .card-panels { transform: none; }
     .card-panel {
       position: relative; min-width: 0; min-height: 0; overflow: hidden;
@@ -291,6 +296,8 @@
       .print-sheet:last-child { break-after: auto; page-break-after: auto; }
       .print-grid { display: grid; position: absolute; }
       .print-panel { min-width: 0; min-height: 0; overflow: hidden; position: relative; background: white; }
+      .print-layout { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; justify-content: center; align-content: center; }
+      .print-tile { position: relative; overflow: hidden; page-break-inside: avoid; }
       .print-grid.vertical .print-panel:not(:last-child) { border-right: .15mm dashed #aaa; }
       .print-grid.horizontal .print-panel:not(:last-child) { border-bottom: .15mm dashed #aaa; }
       .print-panel img { position: absolute; display: block; object-fit: cover; }
@@ -542,8 +549,13 @@
           <div class="section-heading"><h2>Print-ready PDF</h2><span>Options for print shops</span></div>
           <div class="dimension-row" style="grid-template-columns:1fr 1fr">
             <div><label class="form-label" for="bleedAmount">Bleed (mm)</label><input id="bleedAmount" class="field" type="number" min="0" max="10" step="0.5" value="3"></div>
-            <div><label class="form-label" for="pdfSides">Pages</label><select id="pdfSides" class="field" disabled><option value="both">Front + back (2 pages)</option></select></div>
+            <div><label class="form-label" for="paperSize">Paper</label><select id="paperSize" class="field"><option value="a4">A4 · 21 × 29.7 cm</option><option value="letter">US Letter · 21.59 × 27.94 cm</option><option value="a3">A3 · 29.7 × 42 cm</option></select></div>
           </div>
+          <div class="dimension-row" style="grid-template-columns:1fr 1fr;margin-top:10px">
+            <div><label class="form-label" for="copyCount">Copies</label><input id="copyCount" class="field" type="number" min="1" max="999" step="1" value="1"></div>
+            <div><label class="form-label">Maximum per sheet</label><output id="copiesPerSheet" class="field" style="display:flex;align-items:center">—</output></div>
+          </div>
+          <div id="exportPageEstimate" class="hint">Front and back sheets will be aligned automatically.</div>
           <label class="checkbox-row"><input id="cropMarks" type="checkbox" checked> Add crop marks and fold guides</label>
         </section>
       </aside>
@@ -1424,39 +1436,65 @@
         }
         els.uploadBtn.classList.remove("drag-over");
       }));
+      function exportLayoutPlan() {
+        const p = current();
+        const paper = { a4: [21, 29.7], letter: [21.59, 27.94], a3: [29.7, 42] };
+        const size = paper[$("#paperSize").value] || paper.a4;
+        const bleedCm = clamp(Number($("#bleedAmount").value) || 0, 0, 10) / 10;
+        const cardWidthCm = p.width * unitFactors[p.unit];
+        const cardHeightCm = p.height * unitFactors[p.unit];
+        const tileWidthCm = cardWidthCm + bleedCm * 2;
+        const tileHeightCm = cardHeightCm + bleedCm * 2;
+        const usableWidth = size[0] - 2;
+        const usableHeight = size[1] - 2;
+        const columns = Math.max(0, Math.floor((usableWidth + 0.001) / tileWidthCm));
+        const rows = Math.max(0, Math.floor((usableHeight + 0.001) / tileHeightCm));
+        return { size, bleedCm, tileWidthCm, tileHeightCm, cardWidthCm, cardHeightCm, columns, rows, capacity: columns * rows };
+      }
+      function updateExportEstimate() {
+        if (!$("#paperSize") || !$("#copyCount")) return;
+        const plan = exportLayoutPlan();
+        $("#copiesPerSheet").textContent = plan.capacity ? String(plan.capacity) : "0";
+        const copies = clamp(parseInt($("#copyCount").value, 10) || 1, 1, 999);
+        const sides = plan.capacity ? Math.ceil(copies / plan.capacity) : 0;
+        $("#exportPageEstimate").textContent = plan.capacity
+          ? copies + " copies → " + (sides * 2) + " PDF pages (" + plan.columns + " × " + plan.rows + " per side)."
+          : "The card is too large for this paper and bleed setting.";
+      }
+      ["paperSize", "bleedAmount", "copyCount"].forEach((id) => {
+        const input = document.getElementById(id);
+        if (input) {
+          input.addEventListener("input", updateExportEstimate);
+          input.addEventListener("change", updateExportEstimate);
+        }
+      });
+      updateExportEstimate();
       function exportPdf() {
         const p = current();
-        const bleedMm = clamp(Number($("#bleedAmount").value) || 0, 0, 10);
-        if (bleedMm < 3) showToast("Print preflight: 3 mm bleed is recommended.");
-        if (p.width < 5 || p.height < 5) showToast("Print preflight: card dimensions are unusually small.");
-        const bleed = Math.round((bleedMm / 10 / unitFactors[p.unit]) * 10000) / 10000;
-        const pageWidth = Math.round((p.width + bleed * 2) * 10000) / 10000;
-        const pageHeight = Math.round((p.height + bleed * 2) * 10000) / 10000;
-        const includeMarks = $("#cropMarks").checked;
-        const sides = [false, true];
+        const plan = exportLayoutPlan();
+        if (!plan.capacity) { showToast("This card does not fit the selected paper."); return; }
+        const copies = clamp(parseInt($("#copyCount").value, 10) || 1, 1, 999);
         let pageStyle = $("#printPageStyle");
-        if (!pageStyle) {
-          pageStyle = document.createElement("style");
-          pageStyle.id = "printPageStyle";
-          document.head.appendChild(pageStyle);
-        }
-        pageStyle.textContent = "@page { size: " + pageWidth + p.unit + " " + pageHeight + p.unit + "; margin: 0; }";
+        if (!pageStyle) { pageStyle = document.createElement("style"); pageStyle.id = "printPageStyle"; document.head.appendChild(pageStyle); }
+        pageStyle.textContent = "@page { size: " + plan.size[0] + "cm " + plan.size[1] + "cm; margin: 0; }";
         els.printRoot.innerHTML = "";
-        sides.forEach((sideIsBack) => {
-          const sheet = document.createElement("section");
-          sheet.className = "print-sheet";
-          sheet.style.width = pageWidth + p.unit;
-          sheet.style.height = pageHeight + p.unit;
-          sheet.style.setProperty("--trim-left", bleed + p.unit);
-          sheet.style.setProperty("--trim-top", bleed + p.unit);
-          sheet.style.setProperty("--trim-width", p.width + p.unit);
-          sheet.style.setProperty("--trim-height", p.height + p.unit);
+        const batches = Math.ceil(copies / plan.capacity);
+        const includeMarks = $("#cropMarks").checked;
+        const addTile = (layout, sideIsBack) => {
+          const tile = document.createElement("div");
+          tile.className = "print-tile";
+          tile.style.width = plan.tileWidthCm + "cm";
+          tile.style.height = plan.tileHeightCm + "cm";
+          tile.style.setProperty("--trim-left", plan.bleedCm + "cm");
+          tile.style.setProperty("--trim-top", plan.bleedCm + "cm");
+          tile.style.setProperty("--trim-width", plan.cardWidthCm + "cm");
+          tile.style.setProperty("--trim-height", plan.cardHeightCm + "cm");
           const grid = document.createElement("div");
           grid.className = "print-grid " + p.orientation;
-          grid.style.left = bleed + p.unit;
-          grid.style.top = bleed + p.unit;
-          grid.style.width = p.width + p.unit;
-          grid.style.height = p.height + p.unit;
+          grid.style.left = plan.bleedCm + "cm";
+          grid.style.top = plan.bleedCm + "cm";
+          grid.style.width = plan.cardWidthCm + "cm";
+          grid.style.height = plan.cardHeightCm + "cm";
           if (p.orientation === "vertical") grid.style.gridTemplateColumns = "repeat(" + p.count + ", minmax(0, 1fr))";
           else grid.style.gridTemplateRows = "repeat(" + p.count + ", minmax(0, 1fr))";
           const images = sideIsBack ? p.backImages : p.images;
@@ -1470,14 +1508,12 @@
             const artwork = images[i];
             if (artwork && artwork.src) {
               const image = document.createElement("img");
-              const leftBleed = i === 0 ? bleed : 0;
-              const rightBleed = i === p.count - 1 ? bleed : 0;
               image.src = artwork.src;
               image.className = artwork.fit === "contain" ? "contain" : "";
-              image.style.left = -leftBleed + p.unit;
-              image.style.top = -bleed + p.unit;
-              image.style.width = "calc(100% + " + (leftBleed + rightBleed) + p.unit + ")";
-              image.style.height = "calc(100% + " + (bleed * 2) + p.unit + ")";
+              image.style.left = (i === 0 ? -plan.bleedCm : 0) + "cm";
+              image.style.top = -plan.bleedCm + "cm";
+              image.style.width = "calc(100% + " + ((i === 0 || i === p.count - 1 ? plan.bleedCm : 0) + plan.bleedCm) + "cm)";
+              image.style.height = "calc(100% + " + (plan.bleedCm * 2) + "cm)";
               image.style.objectPosition = (artwork.x == null ? 50 : artwork.x) + "% " + (artwork.y == null ? 50 : artwork.y) + "%";
               image.style.transform = imageTransform(artwork);
               panel.appendChild(image);
@@ -1497,7 +1533,7 @@
             });
             grid.appendChild(panel);
           }
-          sheet.appendChild(grid);
+          tile.appendChild(grid);
           if (includeMarks) {
             const marks = document.createElement("div");
             marks.className = "crop-marks";
@@ -1507,11 +1543,28 @@
               mark.innerHTML = "<i></i><b></b>";
               marks.appendChild(mark);
             });
-            sheet.appendChild(marks);
+            tile.appendChild(marks);
           }
-          els.printRoot.appendChild(sheet);
-        });
-        showToast("Choose “Save as PDF” in the print dialog.");
+          layout.appendChild(tile);
+        };
+        for (let batch = 0; batch < batches; batch++) {
+          [false, true].forEach((sideIsBack) => {
+            const sheet = document.createElement("section");
+            sheet.className = "print-sheet";
+            sheet.style.width = plan.size[0] + "cm";
+            sheet.style.height = plan.size[1] + "cm";
+            const layout = document.createElement("div");
+            layout.className = "print-layout";
+            layout.style.gridTemplateColumns = "repeat(" + plan.columns + ", " + plan.tileWidthCm + "cm)";
+            layout.style.width = (plan.columns * plan.tileWidthCm) + "cm";
+            layout.style.height = (plan.rows * plan.tileHeightCm) + "cm";
+            const count = Math.min(plan.capacity, copies - batch * plan.capacity);
+            for (let i = 0; i < count; i++) addTile(layout, sideIsBack);
+            sheet.appendChild(layout);
+            els.printRoot.appendChild(sheet);
+          });
+        }
+        showToast(copies + " copies: " + batches * 2 + " print pages.");
         setTimeout(() => window.print(), 180);
       }
       async function initializeStorage() {
