@@ -127,24 +127,27 @@
     .card-3d {
       --card-ratio: 1.48;
       position: relative; width: min(100%, calc(min(66vh, 500px) * var(--card-ratio)));
-      aspect-ratio: var(--card-ratio); transform-style: preserve-3d; touch-action: none;
-      transform: rotateX(var(--rotation-x, 7deg)) rotateY(var(--rotation-y, -12deg)) scale(var(--zoom, 1));
+      aspect-ratio: var(--card-ratio); touch-action: none;
+      transform: scale(var(--zoom, 1));
       transition: transform .72s cubic-bezier(.2,.8,.2,1);
+      border-radius: 5px;
+      box-shadow:
+        0 1px 0 rgba(255,255,255,.85) inset,
+        0 2px 0 #cbc9bf,
+        0 5px 0 #bdbbb1,
+        0 18px 38px rgba(45,48,39,.22);
     }
     .card-3d::before {
-      content: ""; position: absolute; z-index: 0; inset: 3px -4px -5px 3px; border-radius: 6px;
-      background: linear-gradient(145deg, #d8d3c8, #f3efe6 46%, #cfc8ba);
-      box-shadow: 0 28px 42px rgba(45,48,39,.2); transform: translate3d(3px, 5px, -8px);
-      transition: right .72s cubic-bezier(.2,.8,.2,1), bottom .72s cubic-bezier(.2,.8,.2,1); pointer-events: none;
+      content: ""; display: none;
     }
     .card-3d.is-orbiting { transition: none; will-change: transform; }
-    .card-3d.folded { transform: translate3d(var(--fold-offset-x, 0%), var(--fold-offset-y, 0%), 0) rotateX(var(--rotation-x, 7deg)) rotateY(var(--rotation-y, -12deg)) scale(var(--zoom, 1)); }
-    .card-3d.face-back { transform: rotateX(var(--rotation-x, 7deg)) rotateY(calc(var(--rotation-y, -12deg) + 180deg)) scale(var(--zoom, 1)); }
-    .card-3d.face-back.folded { transform: translate3d(var(--fold-offset-x, 0%), var(--fold-offset-y, 0%), 0) rotateX(var(--rotation-x, 7deg)) rotateY(calc(var(--rotation-y, -12deg) + 180deg)) scale(var(--zoom, 1)); }
+    .card-3d.folded { transform: scale(var(--zoom, 1)); }
+    .card-3d.face-back { transform: scale(var(--zoom, 1)); }
+    .card-3d.face-back.folded { transform: scale(var(--zoom, 1)); }
     .card-3d.face-back::before { display: none; }
     .card-3d.folded::before { right: var(--folded-back-right, -4px); bottom: var(--folded-back-bottom, -5px); }
     .card-panels { position: absolute; z-index: 1; inset: 0; display: grid; transform-style: preserve-3d; min-width: 0; min-height: 0; }
-    .card-3d.face-back .card-panels { transform: translateZ(-4px); }
+    .card-3d.face-back .card-panels { transform: none; }
     .card-panel {
       position: relative; min-width: 0; min-height: 0; overflow: hidden;
       background-color: #ebe8de; background-image: linear-gradient(135deg, rgba(255,255,255,.58), transparent 53%);
@@ -157,7 +160,7 @@
     .card-panels.folded .fold-hinge.vertical { transform: translateZ(var(--fold-depth, .5px)) rotateY(var(--fold-angle)); }
     .card-panels.folded .fold-hinge.horizontal { transform: translateZ(var(--fold-depth, .5px)) rotateX(var(--fold-angle)); }
     .panel-artwork { position: absolute; inset: 0; transform-style: preserve-3d; }
-    .card-3d.face-back .panel-artwork { transform: rotateY(180deg); }
+    .card-3d.face-back .panel-artwork { transform: none; }
     .card-panel::after { content: ""; position: absolute; z-index: 2; inset: 0; pointer-events: none; background: linear-gradient(110deg, rgba(255,255,255,.12), transparent 28%, transparent 78%, rgba(74,65,48,.035)); }
     .card-3d.face-back .card-panel::after { background: none; }
     .card-panel.first-panel { border-radius: 4px 0 0 4px; }
@@ -283,10 +286,11 @@
       body { background: white; }
       .app-shell { display: none !important; }
       .print-root { display: block; }
-      .print-sheet { display: block; position: relative; width: 100%; height: 100%; padding: 0; overflow: hidden; page-break-after: always; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-      .print-sheet:last-child { page-break-after: auto; }
+      .print-sheet { display: block; position: relative; width: 100%; height: 100%; box-sizing: border-box; padding: 0; overflow: hidden; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      .print-sheet:not(:last-child) { break-after: page; page-break-after: always; }
+      .print-sheet:last-child { break-after: auto; page-break-after: auto; }
       .print-grid { display: grid; position: absolute; }
-      .print-panel { min-width: 0; min-height: 0; overflow: visible; position: relative; background: white; }
+      .print-panel { min-width: 0; min-height: 0; overflow: hidden; position: relative; background: white; }
       .print-grid.vertical .print-panel:not(:last-child) { border-right: .15mm dashed #aaa; }
       .print-grid.horizontal .print-panel:not(:last-child) { border-bottom: .15mm dashed #aaa; }
       .print-panel img { position: absolute; display: block; object-fit: cover; }
@@ -490,6 +494,11 @@
           <div class="field-wrap" style="margin-top:11px"><label class="form-label" for="preset">Quick size</label><select id="preset" class="field"><option value="custom">Custom size</option><option value="a6">A6 · 14.8 × 10.5 cm</option><option value="a5">A5 · 21 × 14.8 cm</option><option value="square">Square · 15 × 15 cm</option><option value="letter">US Letter · 11 × 8.5 in</option></select></div>
         </section>
         <section class="section">
+          <div class="section-heading"><h2>Card color</h2><span>Selected side</span></div>
+          <label class="form-label" for="cardColor">Paper color</label>
+          <input id="cardColor" class="field color-field" type="color" value="#ebe8de">
+        </section>
+        <section class="section">
           <div class="section-heading"><h2>Fold layout</h2><span>Choose your shape</span></div>
           <div class="layout-choices">
             <button class="layout-choice active" data-orientation="vertical"><span class="layout-icon"><i></i><i></i><i></i></span><span><b>Vertical</b><small>Side to side</small></span></button>
@@ -533,7 +542,7 @@
           <div class="section-heading"><h2>Print-ready PDF</h2><span>Options for print shops</span></div>
           <div class="dimension-row" style="grid-template-columns:1fr 1fr">
             <div><label class="form-label" for="bleedAmount">Bleed (mm)</label><input id="bleedAmount" class="field" type="number" min="0" max="10" step="0.5" value="3"></div>
-            <div><label class="form-label" for="pdfSides">Pages</label><select id="pdfSides" class="field"><option value="both">Front + back</option><option value="current">Current side only</option></select></div>
+            <div><label class="form-label" for="pdfSides">Pages</label><select id="pdfSides" class="field" disabled><option value="both">Front + back (2 pages)</option></select></div>
           </div>
           <label class="checkbox-row"><input id="cropMarks" type="checkbox" checked> Add crop marks and fold guides</label>
         </section>
@@ -587,6 +596,7 @@
           name: name || "Untitled card", width: 14.8, height: 10.5, unit: "cm",
           orientation: "vertical", count: 3, foldStyle: "accordion",
           directions: ["right", "left"], selected: 0, back: false,
+          cardColor: "#ebe8de", backCardColor: "#ebe8de",
           images: [null, null, null], backImages: [null, null, null],
           frontTexts: [[], [], []], backTexts: [[], [], []],
           frontColors: [], backColors: [], rotationX: 7, rotationY: -12,
@@ -613,6 +623,8 @@
         card.backTexts = normalizeTextPanels(card.backTexts, card.count);
         card.frontColors = Array.isArray(card.frontColors) ? card.frontColors : [];
         card.backColors = Array.isArray(card.backColors) ? card.backColors : [];
+        card.cardColor = /^#[0-9a-f]{6}$/i.test(card.cardColor) ? card.cardColor : "#ebe8de";
+        card.backCardColor = /^#[0-9a-f]{6}$/i.test(card.backCardColor) ? card.backCardColor : "#ebe8de";
         card.favorite = Boolean(card.favorite);
         card.updatedAt = Number(card.updatedAt) || 0;
         return card;
@@ -688,6 +700,11 @@
         if (recordHistory !== false) trackHistory(recordHistory === "group");
         if (current()) current().updatedAt = Date.now();
         updateHistoryButtons();
+        try {
+          localStorage.setItem("fold-studio-projects", JSON.stringify({ projects }));
+        } catch (error) {
+          console.warn("Could not save cards in local browser storage.", error);
+        }
         if (!remoteStorage) {
           document.querySelector(".saved-status").textContent = "Server unavailable";
           return;
@@ -742,6 +759,7 @@
         els.width.value = p.width;
         els.height.value = p.height;
         els.unit.value = p.unit;
+        $("#cardColor").value = p.back ? p.backCardColor : p.cardColor;
         els.preset.value = "custom";
         els.panelCount.textContent = p.count;
         els.panelCountLabel.textContent = p.count + (p.count === 1 ? " panel" : " panels");
@@ -794,7 +812,7 @@
           const panel = document.createElement("div");
           panel.className = "card-panel" + (i === 0 ? " first-panel" : "") + (i === p.count - 1 ? " last-panel" : "") + (i === p.selected ? " selected" : "");
           panel.dataset.index = i;
-          if (activeColors(p)[i]) panel.style.backgroundColor = activeColors(p)[i];
+          panel.style.backgroundColor = activeColors(p)[i] || (p.back ? p.backCardColor : p.cardColor);
           const artwork = document.createElement("div");
           artwork.className = "panel-artwork";
           if (images[i] && images[i].src) {
@@ -1415,7 +1433,7 @@
         const pageWidth = Math.round((p.width + bleed * 2) * 10000) / 10000;
         const pageHeight = Math.round((p.height + bleed * 2) * 10000) / 10000;
         const includeMarks = $("#cropMarks").checked;
-        const sides = $("#pdfSides").value === "both" ? [false, true] : [p.back === true];
+        const sides = [false, true];
         let pageStyle = $("#printPageStyle");
         if (!pageStyle) {
           pageStyle = document.createElement("style");
@@ -1444,10 +1462,11 @@
           const images = sideIsBack ? p.backImages : p.images;
           const texts = sideIsBack ? p.backTexts : p.frontTexts;
           const colors = sideIsBack ? p.backColors : p.frontColors;
+          const sideCardColor = sideIsBack ? p.backCardColor : p.cardColor;
           for (let i = 0; i < p.count; i++) {
             const panel = document.createElement("div");
             panel.className = "print-panel";
-            if (colors[i]) panel.style.backgroundColor = colors[i];
+            panel.style.backgroundColor = colors[i] || sideCardColor || "#ebe8de";
             const artwork = images[i];
             if (artwork && artwork.src) {
               const image = document.createElement("img");
@@ -1537,6 +1556,15 @@
           save();
         } catch (error) {
           document.querySelector(".saved-status").textContent = "Server unavailable";
+          try {
+            const local = JSON.parse(localStorage.getItem("fold-studio-projects") || "null");
+            if (Array.isArray(local.projects) && local.projects.length) {
+              projects = local.projects.map(normalizeProject);
+              activeId = projects[0].id;
+            }
+          } catch (localError) {
+            console.warn("Could not restore local card projects.", localError);
+          }
           console.warn("Server storage is unavailable.", error);
           render();
           renderProjectHome();
@@ -1572,6 +1600,13 @@
         current().name = els.projectName.value.trim() || "Untitled card";
         els.crumbName.textContent = current().name;
         renderLibrary(); save("group");
+      });
+      $("#cardColor").addEventListener("input", () => {
+        const p = current();
+        if (p.back) p.backCardColor = $("#cardColor").value;
+        else p.cardColor = $("#cardColor").value;
+        save("group");
+        renderPanels(p);
       });
       els.width.addEventListener("change", () => adjustNumber(els.width, "width"));
       els.height.addEventListener("change", () => adjustNumber(els.height, "height"));

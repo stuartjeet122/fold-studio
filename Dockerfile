@@ -6,7 +6,7 @@ ENV NODE_ENV=production \
 
 WORKDIR /app
 
-COPY --chown=node:node index.html server.js package.json ./
+COPY --chown=node:node index.html server.js package.json manifest.webmanifest sw.js ./
 RUN mkdir -p /app/data && chown node:node /app/data
 
 USER node

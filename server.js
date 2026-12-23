@@ -34,7 +34,13 @@ function sendJson(response, status, value) {
 async function readProjects() {
   try {
     const contents = await fs.readFile(storageFile, "utf8");
-    const data = JSON.parse(contents);
+    let data;
+    try {
+      data = JSON.parse(contents);
+    } catch (error) {
+      console.error("Saved cards JSON is invalid; starting with an empty project list.", error);
+      return [];
+    }
     return Array.isArray(data.projects) ? data.projects : [];
   } catch (error) {
     if (error.code === "ENOENT") return [];
