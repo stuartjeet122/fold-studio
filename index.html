@@ -555,6 +555,10 @@
             <div><label class="form-label" for="copyCount">Copies</label><input id="copyCount" class="field" type="number" min="1" max="999" step="1" value="1"></div>
             <div><label class="form-label">Maximum per sheet</label><output id="copiesPerSheet" class="field" style="display:flex;align-items:center">—</output></div>
           </div>
+          <div class="dimension-row" style="grid-template-columns:1fr 1fr;margin-top:10px">
+            <div><label class="form-label" for="layoutColumns">Columns (0 = auto)</label><input id="layoutColumns" class="field" type="number" min="0" max="20" step="1" value="0"></div>
+            <div><label class="form-label" for="layoutRows">Cards per column (0 = auto)</label><input id="layoutRows" class="field" type="number" min="0" max="20" step="1" value="0"></div>
+          </div>
           <div id="exportPageEstimate" class="hint">Front and back sheets will be aligned automatically.</div>
           <label class="checkbox-row"><input id="cropMarks" type="checkbox" checked> Add crop marks and fold guides</label>
         </section>
@@ -1445,10 +1449,14 @@
         const cardHeightCm = p.height * unitFactors[p.unit];
         const tileWidthCm = cardWidthCm + bleedCm * 2;
         const tileHeightCm = cardHeightCm + bleedCm * 2;
-        const usableWidth = size[0] - 2;
-        const usableHeight = size[1] - 2;
-        const columns = Math.max(0, Math.floor((usableWidth + 0.001) / tileWidthCm));
-        const rows = Math.max(0, Math.floor((usableHeight + 0.001) / tileHeightCm));
+        const usableWidth = size[0] - 1;
+        const usableHeight = size[1] - 1;
+        const requestedColumns = parseInt($("#layoutColumns").value, 10) || 0;
+        const requestedRows = parseInt($("#layoutRows").value, 10) || 0;
+        const maxColumns = Math.max(0, Math.floor((usableWidth + 0.001) / tileWidthCm));
+        const maxRows = Math.max(0, Math.floor((usableHeight + 0.001) / tileHeightCm));
+        const columns = requestedColumns ? Math.min(requestedColumns, maxColumns) : maxColumns;
+        const rows = requestedRows ? Math.min(requestedRows, maxRows) : maxRows;
         return { size, bleedCm, tileWidthCm, tileHeightCm, cardWidthCm, cardHeightCm, columns, rows, capacity: columns * rows };
       }
       function updateExportEstimate() {
@@ -1458,10 +1466,10 @@
         const copies = clamp(parseInt($("#copyCount").value, 10) || 1, 1, 999);
         const sides = plan.capacity ? Math.ceil(copies / plan.capacity) : 0;
         $("#exportPageEstimate").textContent = plan.capacity
-          ? copies + " copies → " + (sides * 2) + " PDF pages (" + plan.columns + " × " + plan.rows + " per side)."
+          ? copies + (copies === 1 ? " copy" : " copies") + " → " + (sides * 2) + " PDF pages (" + plan.columns + " × " + plan.rows + " per side)."
           : "The card is too large for this paper and bleed setting.";
       }
-      ["paperSize", "bleedAmount", "copyCount"].forEach((id) => {
+      ["paperSize", "bleedAmount", "copyCount", "layoutColumns", "layoutRows"].forEach((id) => {
         const input = document.getElementById(id);
         if (input) {
           input.addEventListener("input", updateExportEstimate);
