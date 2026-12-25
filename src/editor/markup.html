@@ -1,0 +1,178 @@
+<section id="projectHome" class="project-home" aria-label="Card projects">
+    <nav class="home-nav">
+      <div class="brand"><span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6.5 12 3l8 3.5v11L12 21l-8-3.5v-11Z"/><path d="m4 6.5 8 4 8-4M12 10.5V21m-4-15v11"/></svg></span>fold<span style="font-weight:500;color:#71806e">studio</span></div>
+    <div class="home-nav-actions">
+      <span id="homeSaveStatus" class="home-save-status" data-status="checking"><i></i> Connecting to your studio</span>
+      <button id="homeCreateBtn" class="home-create">+ New design</button>
+    </div>
+    </nav>
+    <main class="home-main">
+      <div class="home-hero">
+        <div>
+        <div class="home-kicker"><span class="sparkle">✳</span> YOUR CREATIVE SPACE</div>
+        <h1>Make something<br><em>worth keeping.</em></h1>
+        <p>Thoughtful folded cards, made by you. Your designs stay on this studio's server, ready to pick up from another device.</p>
+        </div>
+      <button id="homeCreateBtnSecondary" class="home-create">Create your first card <span>↗</span></button>
+      </div>
+      <div class="project-toolbar">
+      <div class="project-heading"><span class="home-kicker">THE LIBRARY</span><h2>Your designs</h2></div>
+        <div class="project-tools">
+          <input id="projectSearch" class="project-search" type="search" placeholder="Search cards" aria-label="Search cards">
+          <select id="projectSort" class="project-sort" aria-label="Sort cards"><option value="recent">Recent</option><option value="name">Name</option><option value="favorite">Favorites</option></select>
+          <span id="projectCount" class="project-count">0 cards</span>
+        </div>
+      </div>
+      <div id="projectGrid" class="project-grid"></div>
+    </main>
+  </section>
+  <div class="app-shell">
+    <header class="topbar">
+      <button id="homeBtn" class="brand" aria-label="Fold Studio home" style="border:0;background:transparent;padding:0">
+        <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6.5 12 3l8 3.5v11L12 21l-8-3.5v-11Z"/><path d="m4 6.5 8 4 8-4M12 10.5V21m-4-15v11"/></svg></span>
+        fold<span style="font-weight:500;color:#71806e">studio</span>
+      </button>
+      <div class="top-center">
+        <div class="project-title-wrap">
+          <span class="project-title-kicker">CURRENT DESIGN</span>
+          <input id="projectName" class="project-name" aria-label="Project name" value="Sunday in the garden">
+        </div>
+        <span class="saved-status" data-status="checking">Connecting…</span>
+      </div>
+      <div class="top-actions">
+        <button id="duplicateBtn" class="button icon-only" title="Duplicate card" aria-label="Duplicate card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button>
+        <button id="exportBtn" class="button primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m-5-5 5 5 5-5M4 18v3h16v-3"/></svg>Export PDF</button>
+      </div>
+    </header>
+
+    <main class="main-layout">
+      <aside class="library">
+        <div class="library-head"><span class="eyebrow">Your projects</span><button id="newCardBtn" class="add-small" title="New card" aria-label="New card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></button></div>
+        <div class="library-actions">
+          <button id="shareBtn" class="button">Share</button>
+          <button id="downloadProjectBtn" class="button">Download</button>
+          <button id="importProjectBtn" class="button">Import</button>
+        </div>
+        <div id="projectList" class="project-list"></div>
+        <div class="library-note">Your designs are saved on this device, ready whenever inspiration strikes.</div>
+      </aside>
+
+      <section class="workspace" aria-label="Card preview workspace">
+        <div class="workspace-toolbar">
+          <div class="breadcrumb"><span>Cards</span><span>›</span><strong id="crumbName">Sunday in the garden</strong></div>
+          <div class="toolbar-group">
+            <button id="undoBtn" class="tool-btn" title="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 14 4 9l5-5"/><path d="M4 9h9a7 7 0 0 1 0 14h-2"/></svg></button>
+            <button id="redoBtn" class="tool-btn" title="Redo (Ctrl+Y)" aria-label="Redo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m15 14 5-5-5-5"/><path d="M20 9h-9a7 7 0 0 0 0 14h2"/></svg></button>
+            <button id="flipBtn" class="tool-btn" title="Flip card" aria-label="Flip card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 8h14l-3-3m7 11H7l3 3"/><path d="M17 5l3 3-3 3M7 13l-3 3 3 3"/></svg></button>
+            <button id="zoomOut" class="tool-btn" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="M16 16l5 5M8 11h6"/></svg></button>
+            <span id="zoomLabel" class="zoom-label">100%</span>
+            <button id="zoomIn" class="tool-btn" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="M16 16l5 5M8 11h6m-3-3v6"/></svg></button>
+            <button id="resetView" class="tool-btn" title="Reset view" aria-label="Reset view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 11a8 8 0 1 1 2.3 5.7M4 5v6h6"/></svg></button>
+          </div>
+        </div>
+        <div class="stage">
+          <div class="stage-caption"><span class="live-indicator"></span> LIVE 3D PREVIEW <span>Drag to rotate · drag artwork to adjust</span></div>
+          <div class="preview-side-labels" aria-hidden="true">
+            <span><b>OUTSIDE</b><small>Front cover</small></span>
+            <span><b>INSIDE</b><small>Back / inner panels</small></span>
+          </div>
+          <div class="scene">
+            <div id="card3d" class="card-3d">
+              <div id="cardPanels" class="card-panels"></div>
+            </div>
+          </div>
+          <div class="stage-bottom">
+            <div class="stage-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 5v14M15 5v14"/></svg><span id="stageSpec">A6 · 3 panels</span></div>
+            <button id="foldBtn" class="fold-toggle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 5h18v14H3zM9 5v14m6-14v14"/></svg><span>Fold card</span></button>
+          </div>
+          <div class="fold-guide"><i></i> Fold lines</div>
+        </div>
+      </section>
+
+      <aside class="inspector">
+        <div class="inspector-title"><h1>Design your card</h1><button id="deleteBtn" class="more-btn" title="Delete this card" aria-label="Delete this card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg></button></div>
+        <section class="section">
+          <div class="section-heading"><h2>Start from a template</h2><span>Creates a new card</span></div>
+          <div class="template-callout"><select id="templateSelect" class="field"><option value="birthday">Bright birthday</option><option value="thankyou">Thank you</option><option value="wedding">Wedding day</option><option value="travel">Travel notes</option><option value="minimal">Quiet minimal</option></select><button id="templateBtn" class="button">Use</button></div>
+        </section>
+        <section class="section">
+          <div class="section-heading"><h2>Card size</h2><span>Finished dimensions</span></div>
+          <div class="dimension-row">
+            <div><label class="form-label" for="cardWidth">Width</label><input id="cardWidth" class="field" type="number" min="1" max="200" step="0.1" value="14.8"></div>
+            <div><label class="form-label" for="cardHeight">Height</label><input id="cardHeight" class="field" type="number" min="1" max="200" step="0.1" value="10.5"></div>
+            <div><label class="form-label" for="unit">Unit</label><select id="unit" class="field"><option value="cm">cm</option><option value="mm">mm</option><option value="in">in</option><option value="px">px</option></select></div>
+          </div>
+          <div class="field-wrap" style="margin-top:11px"><label class="form-label" for="preset">Quick size</label><select id="preset" class="field"><option value="custom">Custom size</option><option value="a6">A6 · 14.8 × 10.5 cm</option><option value="a5">A5 · 21 × 14.8 cm</option><option value="square">Square · 15 × 15 cm</option><option value="letter">US Letter · 11 × 8.5 in</option></select></div>
+        </section>
+        <section class="section">
+          <div class="section-heading"><h2>Card color</h2><span>Selected side</span></div>
+          <label class="form-label" for="cardColor">Paper color</label>
+          <input id="cardColor" class="field color-field" type="color" value="#ebe8de">
+        </section>
+        <section class="section">
+          <div class="section-heading"><h2>Fold layout</h2><span>Choose your shape</span></div>
+          <div class="layout-choices">
+            <button class="layout-choice active" data-orientation="vertical"><span class="layout-icon"><i></i><i></i><i></i></span><span><b>Vertical</b><small>Side to side</small></span></button>
+            <button class="layout-choice" data-orientation="horizontal"><span class="layout-icon horizontal"><i></i><i></i><i></i></span><span><b>Horizontal</b><small>Top to bottom</small></span></button>
+          </div>
+          <div class="fold-select-row" style="margin-top:12px">
+            <div><label class="form-label">Number of panels</label><div class="stepper"><button id="panelMinus" aria-label="Remove panel">−</button><strong id="panelCount">3</strong><button id="panelPlus" aria-label="Add panel">+</button></div></div>
+            <div><label class="form-label" for="foldStyle">Fold style</label><select id="foldStyle" class="field"><option value="accordion">Accordion</option><option value="roll">Roll fold</option><option value="half">Half fold</option></select></div>
+          </div>
+          <div class="fold-directions"><label class="form-label">Fold direction</label><div id="directionList" class="direction-list"></div></div>
+        </section>
+        <section class="section">
+          <div class="section-heading"><h2>Panel artwork</h2><span id="panelCountLabel">3 panels</span></div>
+          <div class="side-selector" role="group" aria-label="Choose card side for artwork">
+            <button type="button" class="side-tab active" data-side="front" aria-pressed="true"><span>Front</span><small>0 of 3 panels</small></button>
+            <button type="button" class="side-tab" data-side="back" aria-pressed="false"><span>Back</span><small>0 of 3 panels</small></button>
+          </div>
+          <div id="panelSelector" class="panel-selector"></div>
+          <input id="imageInput" type="file" accept="image/*" multiple>
+          <input id="projectInput" type="file" accept="application/json,.json" hidden>
+          <button id="uploadBtn" class="upload-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></svg><b id="uploadTitle">Choose an image from your device</b><span>Browse or drop photos here · Multiple images supported</span></button>
+          <div id="imageOptions" class="image-options hidden">
+            <div><label class="form-label">Image fit</label><div id="fitControl" class="segmented"><button data-fit="cover" class="active">Fill</button><button data-fit="contain">Fit</button></div></div>
+            <div class="range-row"><label for="imageScale">Scale</label><div class="range-control"><input id="imageScale" type="range" min="100" max="250" value="100"></div><output id="scaleOutput">100%</output></div>
+            <div class="range-row"><label for="imageX">Horizontal</label><div class="range-control"><input id="imageX" type="range" min="0" max="100" value="50"></div><output id="xOutput">50%</output></div>
+            <div class="range-row"><label for="imageY">Vertical</label><div class="range-control"><input id="imageY" type="range" min="0" max="100" value="50"></div><output id="yOutput">50%</output></div>
+            <div class="image-flip-controls">
+              <button type="button" id="flipImageHorizontal" class="button">Flip horizontal</button>
+              <button type="button" id="flipImageVertical" class="button">Flip vertical</button>
+            </div>
+            <div class="secondary-actions"><button id="replaceBtn" class="button">Replace image</button><button id="removeImageBtn" class="button danger">Remove</button></div>
+          </div>
+          <div id="assetLibrary"></div>
+          <p class="hint">Front and back artwork are separate. Switch sides, then select a panel to add its image. Drag an image in the preview to adjust the crop.</p>
+        </section>
+        <section class="section">
+          <div class="section-heading"><h2>Text layers</h2><button id="addTextBtn" class="add-small" title="Add text to this panel" aria-label="Add text to this panel">+</button></div>
+          <div id="textEditor"></div>
+        </section>
+        <section class="section">
+          <div class="section-heading"><h2>Print-ready PDF</h2><span>Options for print shops</span></div>
+          <div class="dimension-row" style="grid-template-columns:1fr 1fr">
+            <div><label class="form-label" for="bleedAmount">Bleed (mm)</label><input id="bleedAmount" class="field" type="number" min="0" max="10" step="0.5" value="3"></div>
+            <div><label class="form-label" for="paperSize">Paper</label><select id="paperSize" class="field"><option value="a4">A4 · 21 × 29.7 cm</option><option value="letter">US Letter · 21.59 × 27.94 cm</option><option value="a3">A3 · 29.7 × 42 cm</option></select></div>
+          </div>
+          <div class="dimension-row" style="grid-template-columns:1fr 1fr;margin-top:10px">
+            <div><label class="form-label" for="copyCount">Copies</label><input id="copyCount" class="field" type="number" min="1" max="999" step="1" value="1"></div>
+            <div><label class="form-label">Maximum per sheet</label><output id="copiesPerSheet" class="field" style="display:flex;align-items:center">—</output></div>
+          </div>
+          <div class="dimension-row" style="grid-template-columns:1fr 1fr;margin-top:10px">
+            <div><label class="form-label" for="layoutColumns">Columns (0 = auto)</label><input id="layoutColumns" class="field" type="number" min="0" max="20" step="1" value="0"></div>
+            <div><label class="form-label" for="layoutRows">Cards per column (0 = auto)</label><input id="layoutRows" class="field" type="number" min="0" max="20" step="1" value="0"></div>
+          </div>
+          <div id="exportPageEstimate" class="hint">Front and back sheets will be aligned automatically.</div>
+          <label class="checkbox-row"><input id="cropMarks" type="checkbox" checked> Add crop marks and fold guides</label>
+        </section>
+      </aside>
+    </main>
+  </div>
+  <div id="printRoot" class="print-root" aria-hidden="true"></div>
+  <div id="toast" class="toast" role="status"></div>
+  <nav class="mobile-nav" aria-label="Mobile navigation">
+    <button type="button" data-mobile-view="cards">Cards</button>
+    <button type="button" data-mobile-view="preview" class="active">Preview</button>
+    <button type="button" data-mobile-view="edit">Edit</button>
+  </nav>

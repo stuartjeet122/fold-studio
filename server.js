@@ -5,10 +5,12 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 
 const root = __dirname;
+const staticRoot = path.join(root, "dist");
 const dataDirectory = path.join(root, "data");
 const storageFile = path.join(dataDirectory, "cards.json");
 const sharesDirectory = path.join(dataDirectory, "shares");
 const maxBodyBytes = 64 * 1024 * 1024;
+let projectWriteQueue = Promise.resolve();
 const mimeTypes = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css; charset=utf-8",
@@ -19,6 +21,9 @@ const mimeTypes = {
   ".jpeg": "image/jpeg",
   ".webp": "image/webp",
   ".webmanifest": "application/manifest+json",
+  ".woff": "font/woff",
+  ".woff2": "font/woff2",
+  ".ttf": "font/ttf",
   ".ico": "image/x-icon"
 };
 
@@ -82,10 +87,14 @@ async function saveProjects(request, response) {
     sendJson(response, 400, { error: "Each card must have a string id and name." });
     return;
   }
-  await fs.mkdir(dataDirectory, { recursive: true });
-  const temporaryFile = storageFile + "." + process.pid + ".tmp";
-  await fs.writeFile(temporaryFile, JSON.stringify({ projects: data.projects }), "utf8");
-  await fs.rename(temporaryFile, storageFile);
+  const write = projectWriteQueue.then(async () => {
+    await fs.mkdir(dataDirectory, { recursive: true });
+    const temporaryFile = storageFile + "." + require("node:crypto").randomUUID() + ".tmp";
+    await fs.writeFile(temporaryFile, JSON.stringify({ projects: data.projects }), "utf8");
+    await fs.rename(temporaryFile, storageFile);
+  });
+  projectWriteQueue = write.catch(() => {});
+  await write;
   sendJson(response, 200, { saved: data.projects.length });
 }
 
@@ -138,8 +147,8 @@ async function serveStatic(request, response, pathname) {
     return;
   }
   if (decodedPath === "/") decodedPath = "/index.html";
-  const filePath = path.resolve(root, "." + decodedPath);
-  if (!filePath.startsWith(root + path.sep) || filePath.startsWith(dataDirectory + path.sep)) {
+  const filePath = path.resolve(staticRoot, "." + decodedPath);
+  if (!filePath.startsWith(staticRoot + path.sep)) {
     response.writeHead(404);
     response.end("Not found");
     return;
@@ -217,7 +226,7 @@ const server = http.createServer(async (request, response) => {
 });
 
 const port = Number(process.env.PORT) || 4173;
-const host = process.env.HOST || "127.0.0.1";
+const host = process.env.HOST || "0.0.0.0";
 server.listen(port, host, () => {
-  console.log("Fold Studio is running at http://127.0.0.1:" + port);
+  console.log("Fold Studio is running on port " + port + " (host: " + host + ").");
 });

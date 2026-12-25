@@ -4,6 +4,21 @@
   "private": true,
   "description": "A responsive folded-card design studio with local file-backed project storage.",
   "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 0.0.0.0",
     "start": "node server.js"
+  },
+  "dependencies": {
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.16",
+    "@types/react-dom": "^19.1.9",
+    "@types/three": "^0.188.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.1.7"
   }
 }

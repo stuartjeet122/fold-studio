@@ -1,6 +1,6 @@
 "use strict";
 
-const cacheName = "fold-studio-v2";
+const cacheName = "fold-studio-v3";
 const appShell = ["/", "/index.html", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
