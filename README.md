@@ -1,6 +1,6 @@
 # Fold Studio
 
-Fold Studio is a folded-card editor built with React, TypeScript, and Vite. The preview uses Three.js to render physical-size panels, paper edges, fold angles, and front/back artwork from the same card project data used by print export. `src/editor/three-renderer.ts` isolates the preview renderer from the editor controller and persistence layer. The preview is intended to match printed layout and artwork; screen and printer color can still vary by display, paper, and printer calibration.
+Fold Studio is a folded-card editor built with React, TypeScript, and Vite. The preview uses Three.js to render the front and back as fixed, side-by-side panel grids with physical-size panels, paper edges, animated folds, and artwork from the same card project data used by print export. Click any preview panel to select it for image or text editing; the camera does not orbit or pan. `src/editor/three-renderer.ts` isolates the preview renderer from the editor controller and persistence layer. The preview is intended to match printed layout and artwork; screen and printer color can still vary by display, paper, and printer calibration.
 
 The editor UI, styles, and interaction/project logic live in `src/editor/markup.html`, `src/editor/styles.css`, and `src/editor/controller.js`.
 

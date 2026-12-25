@@ -56,6 +56,7 @@ interface TextHitArea {
 
 interface PanelView {
   mesh: THREE.Mesh<THREE.BoxGeometry, THREE.Material[]>;
+  selectionOutline: THREE.LineLoop;
   side: CardSide;
   edgeMaterials: THREE.MeshPhysicalMaterial[];
   frontCanvas: HTMLCanvasElement;
@@ -69,7 +70,6 @@ interface PanelView {
 }
 
 type DragState =
-  | { mode: "orbit"; x: number; y: number; rotationX: number; rotationY: number }
   | { mode: "image"; side: CardSide; index: number; uvX: number; uvY: number; x: number; y: number }
   | { mode: "text"; side: CardSide; index: number; uvX: number; uvY: number; x: number; y: number; layer: TextLayer };
 
@@ -257,7 +257,7 @@ export function createThreeCardRenderer(options: RendererOptions) {
     antialias: true,
     powerPreference: "high-performance",
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.15;
@@ -266,10 +266,11 @@ export function createThreeCardRenderer(options: RendererOptions) {
   renderer.shadowMap.type = THREE.VSMShadowMap;
   renderer.domElement.className = "three-card-canvas";
   renderer.domElement.setAttribute("aria-label", "Interactive 3D card preview");
+  renderer.domElement.setAttribute("role", "img");
   options.container.replaceChildren(renderer.domElement);
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(34, 1, 0.01, 50);
+  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.001, 50);
   const cardRoot = new THREE.Group();
   const frontRoot = new THREE.Group();
   const backRoot = new THREE.Group();
@@ -282,7 +283,7 @@ export function createThreeCardRenderer(options: RendererOptions) {
   const keyLight = new THREE.DirectionalLight(0xfff3de, 3.2);
   keyLight.position.set(-2.2, 3.8, 4.2);
   keyLight.castShadow = true;
-  keyLight.shadow.mapSize.set(2048, 2048);
+  keyLight.shadow.mapSize.set(1024, 1024);
   keyLight.shadow.camera.left = -3;
   keyLight.shadow.camera.right = 3;
   keyLight.shadow.camera.top = 3;
@@ -296,14 +297,6 @@ export function createThreeCardRenderer(options: RendererOptions) {
   fillLight.position.set(3, 1.5, 2.5);
   scene.add(fillLight);
 
-  const floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(30, 30),
-    new THREE.ShadowMaterial({ color: 0x28352b, opacity: 0.2 }),
-  );
-  floor.rotation.x = -Math.PI / 2;
-  floor.receiveShadow = true;
-  scene.add(floor);
-
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
   const panelViews: Record<CardSide, PanelView[]> = { front: [], back: [] };
@@ -314,14 +307,16 @@ export function createThreeCardRenderer(options: RendererOptions) {
   let zoom = 1;
   let panelWidth = 0;
   let panelHeight = 0;
+  let foldAmount = 0;
+  let targetFoldAmount = 0;
+  let foldAnimationFrame = 0;
+  let highlightAnimationFrame = 0;
+  let highlightedPanel: { side: CardSide; index: number; startedAt: number } | null = null;
+  const foldHinges: Array<{ group: THREE.Group; axis: "x" | "y"; direction: number; angle: number }> = [];
 
   function setView(project: CardProject, nextZoom = zoom): void {
     zoom = nextZoom;
-    cardRoot.rotation.set(
-      THREE.MathUtils.degToRad(project.rotationX ?? 7),
-      THREE.MathUtils.degToRad(project.rotationY ?? -12),
-      0,
-    );
+    cardRoot.rotation.set(0, 0, 0);
     camera.zoom = zoom;
     camera.updateProjectionMatrix();
   }
@@ -408,11 +403,14 @@ export function createThreeCardRenderer(options: RendererOptions) {
         panel.mesh.material.forEach((material) => material.dispose());
         panel.frontTexture.dispose();
         panel.backTexture.dispose();
+        panel.selectionOutline.geometry.dispose();
+        (panel.selectionOutline.material as THREE.Material).dispose();
       }
       panelViews[side].length = 0;
     }
     frontRoot.clear();
     backRoot.clear();
+    foldHinges.length = 0;
   }
 
   function makePanel(project: CardProject, index: number, side: CardSide): PanelView {
@@ -452,10 +450,28 @@ export function createThreeCardRenderer(options: RendererOptions) {
     mesh.receiveShadow = true;
     mesh.userData.panelIndex = index;
     mesh.userData.side = side;
+    const outlineGeometry = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(-width / 2, -height / 2, paperThickness / 2 + 0.0001),
+      new THREE.Vector3(width / 2, -height / 2, paperThickness / 2 + 0.0001),
+      new THREE.Vector3(width / 2, height / 2, paperThickness / 2 + 0.0001),
+      new THREE.Vector3(-width / 2, height / 2, paperThickness / 2 + 0.0001),
+    ]);
+    const selectionOutline = new THREE.LineLoop(
+      outlineGeometry,
+      new THREE.LineBasicMaterial({
+        color: 0x277349,
+        transparent: true,
+        opacity: 0.12,
+        depthTest: true,
+      }),
+    );
+    selectionOutline.renderOrder = 5;
+    mesh.add(selectionOutline);
     const frontTextAreas = new Map<string, TextHitArea>();
     const backTextAreas = new Map<string, TextHitArea>();
     const view = {
       mesh,
+      selectionOutline,
       side,
       edgeMaterials,
       frontCanvas,
@@ -494,12 +510,14 @@ export function createThreeCardRenderer(options: RendererOptions) {
         if (index > 0) {
           const nextHinge = new THREE.Group();
           nextHinge.position.set(axisX * panelWidth, axisY * panelHeight, 0);
-          if (project.folded) {
-            const direction = project.directions?.[index - 1] === "left" ? -1 : 1;
-            const foldAngle = project.foldStyle === "half" ? Math.PI : 2.12;
-            if (project.orientation === "vertical") nextHinge.rotation.y = direction * foldAngle;
-            else nextHinge.rotation.x = direction * foldAngle;
-          }
+          const direction = project.directions?.[index - 1] === "left" ? -1 : 1;
+          const foldAngle = project.foldStyle === "half" ? Math.PI : project.foldStyle === "roll" ? 2.35 : 2.12;
+          foldHinges.push({
+            group: nextHinge,
+            axis: project.orientation === "vertical" ? "y" : "x",
+            direction,
+            angle: foldAngle,
+          });
           hinge.add(nextHinge);
           hinge = nextHinge;
         }
@@ -512,17 +530,106 @@ export function createThreeCardRenderer(options: RendererOptions) {
       }
     }
 
-    floor.position.y = -height / 2 - paperThickness;
-    const fov = THREE.MathUtils.degToRad(camera.fov);
+    updateFoldHinges();
+    updatePanelSelection(project);
+  }
+
+  function fitCamera(project: CardProject): void {
+    const width = toMeters(project.width, project.unit);
+    const height = toMeters(project.height, project.unit);
+    const sideGap = width * 0.24;
     const aspect = Math.max(1, renderer.domElement.clientWidth) / Math.max(1, renderer.domElement.clientHeight);
-    const fitHeight = height / (2 * Math.tan(fov / 2));
-    const fitWidth = (width * 2 + sideGap) / (2 * Math.tan(fov / 2) * aspect);
-    const distance = Math.max(fitHeight, fitWidth) * 1.45;
-    camera.position.set(0, height * 0.16, distance);
+    const viewHeight = Math.max(height * 1.3, ((width * 2 + sideGap) / aspect) * 1.18);
+    camera.left = (-viewHeight * aspect) / 2;
+    camera.right = (viewHeight * aspect) / 2;
+    camera.top = viewHeight / 2;
+    camera.bottom = -viewHeight / 2;
+    camera.position.set(0, 0, 10);
     camera.lookAt(0, 0, 0);
-    camera.near = Math.max(0.001, distance / 1000);
-    camera.far = distance * 20;
+    camera.near = 0.001;
+    camera.far = 50;
     camera.updateProjectionMatrix();
+  }
+
+  function updatePanelSelection(project: CardProject): void {
+    const side: CardSide = project.back ? "back" : "front";
+    for (const panelSide of ["front", "back"] as const) {
+      for (const [index, panel] of panelViews[panelSide].entries()) {
+        const material = panel.selectionOutline.material as THREE.LineBasicMaterial;
+        const selected = panelSide === side && index === project.selected;
+        material.color.set(selected ? 0x277349 : 0x7e8d82);
+        material.opacity = selected ? 0.95 : 0.42;
+      }
+    }
+  }
+
+  function pulsePanel(side: CardSide, index: number): void {
+    highlightedPanel = { side, index, startedAt: performance.now() };
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      highlightedPanel = null;
+      if (currentProject) updatePanelSelection(currentProject);
+      renderFrame();
+      return;
+    }
+    if (highlightAnimationFrame) return;
+    const animateHighlight = (now: number) => {
+      if (!highlightedPanel) {
+        highlightAnimationFrame = 0;
+        renderFrame();
+        return;
+      }
+      const elapsed = now - highlightedPanel.startedAt;
+      const panel = panelViews[highlightedPanel.side][highlightedPanel.index];
+      if (panel) {
+        const material = panel.selectionOutline.material as THREE.LineBasicMaterial;
+        material.opacity = 0.38 + Math.sin(Math.min(elapsed / 650, 1) * Math.PI) * 0.58;
+      }
+      renderFrame();
+      if (elapsed >= 650) {
+        highlightedPanel = null;
+        if (currentProject) updatePanelSelection(currentProject);
+        highlightAnimationFrame = 0;
+        renderFrame();
+      } else {
+        highlightAnimationFrame = requestAnimationFrame(animateHighlight);
+      }
+    };
+    highlightAnimationFrame = requestAnimationFrame(animateHighlight);
+  }
+
+  function updateFoldHinges(): void {
+    for (const hinge of foldHinges) {
+      const angle = hinge.direction * hinge.angle * foldAmount;
+      hinge.group.rotation[hinge.axis] = angle;
+    }
+  }
+
+  function animateFold(): void {
+    const difference = targetFoldAmount - foldAmount;
+    if (Math.abs(difference) < 0.008) {
+      foldAmount = targetFoldAmount;
+      foldAnimationFrame = 0;
+      updateFoldHinges();
+      renderFrame();
+      return;
+    }
+    foldAmount += difference * 0.16;
+    updateFoldHinges();
+    renderFrame();
+    foldAnimationFrame = requestAnimationFrame(animateFold);
+  }
+
+  function setFoldState(folded: boolean): void {
+    targetFoldAmount = folded ? 1 : 0;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      foldAmount = targetFoldAmount;
+      if (foldAnimationFrame) cancelAnimationFrame(foldAnimationFrame);
+      foldAnimationFrame = 0;
+      updateFoldHinges();
+      renderFrame();
+      return;
+    }
+    if (!foldAnimationFrame) foldAnimationFrame = requestAnimationFrame(animateFold);
   }
 
   function renderFrame(): void {
@@ -531,13 +638,13 @@ export function createThreeCardRenderer(options: RendererOptions) {
 
   function render(project: CardProject, nextZoom = zoom): void {
     currentProject = project;
+    setFoldState(Boolean(project.folded));
     const nextStructureKey = [
       project.orientation,
       project.count,
       project.width,
       project.height,
       project.unit,
-      project.folded ? "folded" : "open",
       project.foldStyle || "",
       (project.directions || []).join(","),
     ].join(":");
@@ -550,7 +657,9 @@ export function createThreeCardRenderer(options: RendererOptions) {
         drawPanel(project, index, "back");
       });
     }
+    fitCamera(project);
     setView(project, nextZoom);
+    updatePanelSelection(project);
     renderFrame();
   }
 
@@ -558,8 +667,6 @@ export function createThreeCardRenderer(options: RendererOptions) {
     const width = Math.max(1, options.container.clientWidth);
     const height = Math.max(1, options.container.clientHeight);
     renderer.setSize(width, height, false);
-    camera.aspect = width / height;
-    camera.updateProjectionMatrix();
     if (currentProject) render(currentProject);
   }
 
@@ -612,32 +719,19 @@ export function createThreeCardRenderer(options: RendererOptions) {
     return null;
   }
 
-  function startOrbit(event: PointerEvent, project: CardProject): void {
-    drag = {
-      mode: "orbit",
-      x: event.clientX,
-      y: event.clientY,
-      rotationX: project.rotationX ?? 7,
-      rotationY: project.rotationY ?? -12,
-    };
-    renderer.domElement.style.cursor = "grabbing";
-  }
-
   function pointerDown(event: PointerEvent): void {
     if (!currentProject || event.button !== 0) return;
     renderer.domElement.setPointerCapture(event.pointerId);
     const project = currentProject;
     const hit = hitCard(event);
-    if (!hit) {
-      startOrbit(event, project);
-      return;
-    }
+    if (!hit) return;
 
     const index = hit.object.userData.panelIndex as number;
     const side = sideAtHit(hit);
     if (project.selected !== index || (project.back ? "back" : "front") !== side) {
       options.onPanelSelection(project, index, side);
     }
+    pulsePanel(side, index);
     const [canvasX, canvasY] = canvasPoint(hit, index);
     const text = event.shiftKey ? null : selectedTextAt(hit, index, canvasX, canvasY);
     if (text) {
@@ -670,20 +764,12 @@ export function createThreeCardRenderer(options: RendererOptions) {
       renderer.domElement.style.cursor = "grabbing";
       return;
     }
-    startOrbit(event, project);
+    renderer.domElement.style.cursor = "pointer";
   }
 
   function pointerMove(event: PointerEvent): void {
     if (!currentProject || !drag) return;
     const project = currentProject;
-    if (drag.mode === "orbit") {
-      project.rotationY = drag.rotationY + (event.clientX - drag.x) * 0.5;
-      project.rotationX = options.clamp(drag.rotationX + (event.clientY - drag.y) * 0.35, -35, 35);
-      setView(project);
-      renderFrame();
-      return;
-    }
-
     const hit = hitCard(event);
     if (!hit || hit.object.userData.panelIndex !== drag.index || sideAtHit(hit) !== drag.side || !hit.uv) return;
     const meshSide = hit.object.userData.side as CardSide;
@@ -710,13 +796,9 @@ export function createThreeCardRenderer(options: RendererOptions) {
 
   function pointerUp(): void {
     if (!drag || !currentProject) return;
-    if (drag.mode === "orbit") {
-      options.save();
-    } else {
-      options.save();
-    }
+    options.save();
     drag = null;
-    renderer.domElement.style.cursor = "grab";
+    renderer.domElement.style.cursor = "pointer";
   }
 
   function dragOver(event: DragEvent): void {
@@ -735,7 +817,7 @@ export function createThreeCardRenderer(options: RendererOptions) {
     options.onImageDrop(event.dataTransfer.files, index);
   }
 
-  renderer.domElement.style.cursor = "grab";
+  renderer.domElement.style.cursor = "pointer";
   renderer.domElement.addEventListener("pointerdown", pointerDown);
   renderer.domElement.addEventListener("pointermove", pointerMove);
   renderer.domElement.addEventListener("pointerup", pointerUp);
@@ -745,8 +827,11 @@ export function createThreeCardRenderer(options: RendererOptions) {
 
   return {
     render,
+    pulsePanel,
     dispose() {
       resizeObserver.disconnect();
+      if (foldAnimationFrame) cancelAnimationFrame(foldAnimationFrame);
+      if (highlightAnimationFrame) cancelAnimationFrame(highlightAnimationFrame);
       renderer.domElement.removeEventListener("pointerdown", pointerDown);
       renderer.domElement.removeEventListener("pointermove", pointerMove);
       renderer.domElement.removeEventListener("pointerup", pointerUp);
@@ -754,8 +839,6 @@ export function createThreeCardRenderer(options: RendererOptions) {
       renderer.domElement.removeEventListener("dragover", dragOver);
       renderer.domElement.removeEventListener("drop", dropFiles);
       clearPanels();
-      floor.geometry.dispose();
-      (floor.material as THREE.Material).dispose();
       renderer.dispose();
       renderer.domElement.remove();
     },

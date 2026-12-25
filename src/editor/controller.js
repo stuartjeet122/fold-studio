@@ -14,15 +14,19 @@ export function initializeEditor() {
         imageInput: $("#imageInput"), uploadBtn: $("#uploadBtn"), uploadTitle: $("#uploadTitle"), imageOptions: $("#imageOptions"),
         imageScale: $("#imageScale"), imageX: $("#imageX"), imageY: $("#imageY"),
         scaleOutput: $("#scaleOutput"), xOutput: $("#xOutput"), yOutput: $("#yOutput"),
-        stageSpec: $("#stageSpec"), zoomLabel: $("#zoomLabel"), toast: $("#toast"), printRoot: $("#printRoot"),
+        stageSpec: $("#stageSpec"), previewHint: $("#previewHint"), zoomLabel: $("#zoomLabel"), toast: $("#toast"), printRoot: $("#printRoot"),
         assetLibrary: $("#assetLibrary"), textEditor: $("#textEditor"), projectInput: $("#projectInput")
       };
       let projects = loadProjects();
       let activeId = projects[0].id;
       let zoom = 1;
       let toastTimer;
+      let foldHintTimer;
       let remoteStorage = false;
       let remoteSaveTimer;
+      let remoteSavePending = false;
+      let serverSyncTimer;
+      let lastServerSnapshot = "";
       let cardRenderer;
       let rendererLoad;
       let disposed = false;
@@ -42,6 +46,39 @@ export function initializeEditor() {
           frontColors: [], backColors: [], rotationX: 7, rotationY: -12,
           favorite: false, updatedAt: Date.now()
         };
+      }
+      function startServerSync() {
+        clearInterval(serverSyncTimer);
+        serverSyncTimer = setInterval(syncServerProjects, 5000);
+        document.addEventListener("visibilitychange", () => {
+          if (!document.hidden) syncServerProjects();
+        });
+      }
+      async function syncServerProjects() {
+        if (!remoteStorage || remoteSavePending || remoteSaveTimer) return;
+        try {
+          const response = await fetch("/api/cards", { cache: "no-store" });
+          if (!response.ok) throw new Error("Server returned " + response.status);
+          const data = await response.json();
+          const snapshot = JSON.stringify(data);
+          if (!Array.isArray(data.projects) || snapshot === lastServerSnapshot) return;
+          lastServerSnapshot = snapshot;
+          if (!data.projects.length) return;
+          const retainedId = activeId;
+          projects = data.projects.map(normalizeProject);
+          activeId = projects.some((project) => project.id === retainedId) ? retainedId : projects[0].id;
+          try {
+            localStorage.setItem("fold-studio-projects", JSON.stringify({ projects }));
+          } catch (error) {
+            console.warn("Could not refresh local card projects.", error);
+          }
+          setSaveStatus("Synced from server", "saved");
+          render();
+          renderProjectHome();
+        } catch (error) {
+          setSaveStatus("Server connection interrupted", "error");
+          console.warn("Could not synchronize card projects.", error);
+        }
       }
       function loadProjects() {
         return [newProject("Sunday in the garden")];
@@ -83,6 +120,7 @@ export function initializeEditor() {
         if (p.back === back) return;
         p.back = back;
         render();
+        cardRenderer?.pulsePanel(back ? "back" : "front", p.selected);
         save(false);
       }
       function ensureCardRenderer() {
@@ -180,6 +218,7 @@ export function initializeEditor() {
           return;
         }
         setSaveStatus("Saving to server…", "saving");
+        remoteSavePending = true;
         clearTimeout(remoteSaveTimer);
         remoteSaveTimer = setTimeout(async () => {
           try {
@@ -189,11 +228,15 @@ export function initializeEditor() {
               body: JSON.stringify({ projects })
             });
             if (!response.ok) throw new Error("Server returned " + response.status);
+            lastServerSnapshot = JSON.stringify({ projects });
             setSaveStatus("Saved on server", "saved");
           } catch (error) {
             setSaveStatus("Server save failed · local only", "error");
             showToast("Server save failed.");
             console.error("Could not save card projects to the server.", error);
+          } finally {
+            remoteSavePending = false;
+            remoteSaveTimer = null;
           }
         }, 350);
       }
@@ -241,6 +284,7 @@ export function initializeEditor() {
           label.classList.toggle("active", (index === 1) === p.back);
         });
         $("#foldBtn span").textContent = p.folded ? "Unfold card" : "Fold card";
+        $("#foldBtn").setAttribute("aria-pressed", String(Boolean(p.folded)));
         $("#foldStyle").value = p.foldStyle;
         document.querySelectorAll(".layout-choice").forEach((button) => button.classList.toggle("active", button.dataset.orientation === p.orientation));
         els.zoomLabel.textContent = Math.round(zoom * 100) + "%";
@@ -280,12 +324,18 @@ export function initializeEditor() {
           const button = document.createElement("button");
           button.className = "panel-chip" + (i === p.selected ? " active" : "");
           button.textContent = (p.back ? "Back" : "Front") + " · " + (i + 1);
-          button.addEventListener("click", () => { p.selected = i; render(); });
+          button.addEventListener("click", () => {
+            p.selected = i;
+            render();
+            cardRenderer?.pulsePanel(p.back ? "back" : "front", i);
+          });
           els.panelSelector.appendChild(button);
         }
         const image = activeImages(p)[p.selected];
         els.imageOptions.classList.toggle("hidden", !image);
         els.uploadTitle.textContent = image ? "Replace this panel image" : "Choose an image from your device";
+        els.previewHint.textContent = (p.back ? "Back" : "Front") + " · panel " + (p.selected + 1) +
+          (image ? " selected. Replace or adjust its image." : " selected. Add an image or text.");
         if (image) syncImageControls(p);
       }
       function renderAssetLibrary(p) {
@@ -681,6 +731,8 @@ export function initializeEditor() {
         const selectedFiles = files.slice(0, available);
         p.selected = targetIndex;
         const targetImages = activeImages(p);
+        els.uploadBtn.classList.add("is-uploading");
+        els.previewHint.textContent = "Adding artwork to " + (p.back ? "back" : "front") + " · panel " + (targetIndex + 1) + "…";
         let completed = 0;
         let failed = 0;
         selectedFiles.forEach((file, offset) => {
@@ -688,7 +740,14 @@ export function initializeEditor() {
           const finish = () => {
             completed++;
             if (completed !== selectedFiles.length) return;
+            els.uploadBtn.classList.remove("is-uploading");
             changed();
+            if (failed < selectedFiles.length) {
+              cardRenderer?.pulsePanel(p.back ? "back" : "front", targetIndex);
+              els.previewHint.textContent = "Artwork added to " + (p.back ? "back" : "front") + " · panel " + (targetIndex + 1) + ".";
+            } else {
+              els.previewHint.textContent = "The image could not be added. Try another file.";
+            }
             if (failed) showToast(failed + " image" + (failed === 1 ? "" : "s") + " could not be opened.");
             else if (files.length > selectedFiles.length) showToast("Added " + selectedFiles.length + " image(s); there are no more panels in this row.");
             else showToast("Added " + selectedFiles.length + " image" + (selectedFiles.length === 1 ? "" : "s") + " to the card.");
@@ -861,6 +920,7 @@ export function initializeEditor() {
           if (!response.ok) throw new Error("Server returned " + response.status);
           const data = await response.json();
           remoteStorage = true;
+          lastServerSnapshot = JSON.stringify(data);
           if (Array.isArray(data.projects) && data.projects.length) {
             projects = data.projects.map(normalizeProject);
             activeId = projects[0].id;
@@ -889,6 +949,7 @@ export function initializeEditor() {
           render();
           renderProjectHome();
           save();
+          startServerSync();
         } catch (error) {
           setSaveStatus("Server unavailable · local only", "error");
           try {
@@ -975,7 +1036,18 @@ export function initializeEditor() {
       $("#foldBtn").addEventListener("click", () => {
         const p = current();
         p.folded = !p.folded;
-        $("#foldBtn span").textContent = p.folded ? "Unfold card" : "Show folds";
+        const foldButton = $("#foldBtn");
+        $("#foldBtn span").textContent = p.folded ? "Unfold card" : "Fold card";
+        foldButton.classList.add("is-animating");
+        foldButton.setAttribute("aria-pressed", String(p.folded));
+        els.previewHint.textContent = p.folded ? "Folding the panels…" : "Opening the card…";
+        clearTimeout(foldHintTimer);
+        foldHintTimer = setTimeout(() => {
+          foldButton.classList.remove("is-animating");
+          els.previewHint.textContent = p.folded
+            ? "Folded view. Both sides remain available to select."
+            : "Open view. Click a panel to add or change artwork.";
+        }, 850);
         renderPanels(p);
         save();
       });
@@ -986,9 +1058,10 @@ export function initializeEditor() {
         zoom = 1;
         current().back = false;
         current().folded = false;
-        current().rotationX = 7;
-        current().rotationY = -12;
-        $("#foldBtn span").textContent = "Show folds";
+        $("#foldBtn").classList.remove("is-animating");
+        $("#foldBtn").setAttribute("aria-pressed", "false");
+        els.previewHint.textContent = "Open view. Click a panel to add or change artwork.";
+        clearTimeout(foldHintTimer);
         render();
         save(false);
       });
@@ -1040,6 +1113,9 @@ export function initializeEditor() {
       initializeStorage();
       return () => {
         disposed = true;
+        clearInterval(serverSyncTimer);
+        clearTimeout(remoteSaveTimer);
+        clearTimeout(foldHintTimer);
         cardRenderer?.dispose();
       };
 }

@@ -54,7 +54,7 @@
           <button id="importProjectBtn" class="button">Import</button>
         </div>
         <div id="projectList" class="project-list"></div>
-        <div class="library-note">Your designs are saved on this device, ready whenever inspiration strikes.</div>
+        <div class="library-note">Saved to this studio server and synced across your devices.</div>
       </aside>
 
       <section class="workspace" aria-label="Card preview workspace">
@@ -71,10 +71,10 @@
           </div>
         </div>
         <div class="stage">
-          <div class="stage-caption"><span class="live-indicator"></span> LIVE 3D PREVIEW <span>Drag to rotate · drag artwork to adjust</span></div>
-          <div class="preview-side-labels" aria-hidden="true">
-            <span><b>OUTSIDE</b><small>Front cover</small></span>
-            <span><b>INSIDE</b><small>Back / inner panels</small></span>
+          <div class="stage-caption"><span class="live-indicator"></span> CARD SIDES <span>Click a panel to select it, then add or replace its artwork</span></div>
+          <div class="preview-side-labels">
+            <span><b>FRONT</b><small>Outside · click a panel</small></span>
+            <span><b>BACK</b><small>Inside · click a panel</small></span>
           </div>
           <div class="scene">
             <div id="card3d" class="card-3d">
@@ -83,7 +83,8 @@
           </div>
           <div class="stage-bottom">
             <div class="stage-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 5v14M15 5v14"/></svg><span id="stageSpec">A6 · 3 panels</span></div>
-            <button id="foldBtn" class="fold-toggle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 5h18v14H3zM9 5v14m6-14v14"/></svg><span>Fold card</span></button>
+            <span id="previewHint" class="preview-hint" role="status" aria-live="polite">Select a panel to edit its artwork.</span>
+            <button id="foldBtn" class="fold-toggle" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 5h18v14H3zM9 5v14m6-14v14"/></svg><span>Fold card</span></button>
           </div>
           <div class="fold-guide"><i></i> Fold lines</div>
         </div>
@@ -143,7 +144,7 @@
             <div class="secondary-actions"><button id="replaceBtn" class="button">Replace image</button><button id="removeImageBtn" class="button danger">Remove</button></div>
           </div>
           <div id="assetLibrary"></div>
-          <p class="hint">Front and back artwork are separate. Switch sides, then select a panel to add its image. Drag an image in the preview to adjust the crop.</p>
+          <p class="hint">Click any panel in the front/back preview to select it, then add or replace its image here. Use the image controls to adjust the crop.</p>
         </section>
         <section class="section">
           <div class="section-heading"><h2>Text layers</h2><button id="addTextBtn" class="add-small" title="Add text to this panel" aria-label="Add text to this panel">+</button></div>

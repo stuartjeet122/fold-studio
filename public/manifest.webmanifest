@@ -3,6 +3,9 @@
   "short_name": "Fold Studio",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f5f4f0",
-  "theme_color": "#5f7461"
+  "background_color": "#edf1ed",
+  "theme_color": "#315f4b",
+  "description": "Design, fold, preview, and save print-ready cards.",
+  "categories": ["design", "productivity"],
+  "orientation": "any"
 }

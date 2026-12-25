@@ -9,7 +9,7 @@ const staticRoot = path.join(root, "dist");
 const dataDirectory = path.join(root, "data");
 const storageFile = path.join(dataDirectory, "cards.json");
 const sharesDirectory = path.join(dataDirectory, "shares");
-const maxBodyBytes = 64 * 1024 * 1024;
+const maxBodyBytes = 128 * 1024 * 1024;
 let projectWriteQueue = Promise.resolve();
 const mimeTypes = {
   ".html": "text/html; charset=utf-8",
@@ -155,10 +155,15 @@ async function serveStatic(request, response, pathname) {
   }
   try {
     const contents = await fs.readFile(filePath);
+    const cacheControl = decodedPath.startsWith("/assets/")
+      ? "public, max-age=31536000, immutable"
+      : decodedPath === "/sw.js"
+        ? "no-cache"
+        : "no-cache";
     response.writeHead(200, {
       "Content-Type": mimeTypes[path.extname(filePath).toLowerCase()] || "application/octet-stream",
       "X-Content-Type-Options": "nosniff",
-      "Cache-Control": "no-store"
+      "Cache-Control": cacheControl
     });
     if (request.method === "HEAD") response.end();
     else response.end(contents);

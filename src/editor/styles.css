@@ -657,3 +657,275 @@
       .top-actions .button.primary { padding-inline: 7px; }
       .stage-pill { gap: 4px; }
     }
+
+    /* Final workspace polish */
+    :root {
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --surface-soft: #f7f9f7;
+    }
+
+    .topbar {
+      height: 68px;
+      flex-basis: 68px;
+      background: rgba(255, 255, 255, .94);
+      backdrop-filter: blur(18px);
+    }
+
+    .main-layout {
+      grid-template-columns: 220px minmax(340px, 1fr) 348px;
+    }
+
+    .library {
+      background: #fafbfa;
+    }
+
+    .workspace {
+      background: #edf1ed;
+    }
+
+    .stage {
+      background:
+        radial-gradient(circle at 50% 43%, rgba(255,255,255,.98) 0, rgba(248,250,248,.88) 34%, transparent 68%),
+        linear-gradient(135deg, #edf1ed 0%, #e6ebe6 100%);
+    }
+
+    .stage::after {
+      content: "";
+      position: absolute;
+      inset: 22px;
+      border: 1px solid rgba(75, 106, 86, .07);
+      border-radius: 22px;
+      pointer-events: none;
+    }
+
+    .scene {
+      height: min(72vh, 620px);
+    }
+
+    .preview-side-labels {
+      top: 44px;
+      left: 18%;
+      right: 18%;
+      padding: 7px 12px;
+      border: 1px solid rgba(104, 128, 112, .10);
+      border-radius: 999px;
+      background: rgba(255,255,255,.72);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 24px rgba(39, 57, 45, .05);
+    }
+
+    .preview-side-labels span {
+      min-width: 100px;
+    }
+
+    .preview-side-labels span.active {
+      position: relative;
+    }
+
+    .preview-side-labels span.active::after {
+      content: "";
+      position: absolute;
+      width: 5px;
+      height: 5px;
+      right: 0;
+      top: 3px;
+      border-radius: 50%;
+      background: #63a27b;
+    }
+
+    .preview-hint {
+      max-width: min(42%, 360px);
+      overflow: hidden;
+      color: #75867a;
+      font-size: 10px;
+      line-height: 1.35;
+      text-align: center;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .fold-toggle.is-animating {
+      background: #274b39;
+      box-shadow: 0 0 0 5px rgba(49, 95, 75, .12), 0 8px 18px rgba(49,95,75,.2);
+      animation: fold-action-pulse .65s ease-in-out infinite alternate;
+    }
+
+    .fold-toggle {
+      white-space: nowrap;
+    }
+
+    .fold-toggle.is-animating svg {
+      animation: fold-icon-motion .7s ease-in-out infinite alternate;
+    }
+
+    .upload-box.is-uploading {
+      border-color: #6f9a78;
+      background: #edf6ee;
+      animation: artwork-upload-pulse .75s ease-in-out infinite alternate;
+    }
+
+    .upload-box.is-uploading svg {
+      animation: artwork-upload-bob .6s ease-in-out infinite alternate;
+    }
+
+    @keyframes fold-action-pulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.035); }
+    }
+
+    @keyframes fold-icon-motion {
+      from { transform: rotateY(0); }
+      to { transform: rotateY(35deg); }
+    }
+
+    @keyframes artwork-upload-pulse {
+      from { box-shadow: 0 0 0 0 rgba(74, 138, 88, .08); }
+      to { box-shadow: 0 0 0 5px rgba(74, 138, 88, .13); }
+    }
+
+    @keyframes artwork-upload-bob {
+      from { transform: translateY(1px); }
+      to { transform: translateY(-3px); }
+    }
+
+    .inspector {
+      scrollbar-width: thin;
+      scrollbar-color: #d8e1da transparent;
+    }
+
+    .inspector::-webkit-scrollbar,
+    .library::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+
+    .inspector::-webkit-scrollbar-thumb,
+    .library::-webkit-scrollbar-thumb {
+      border-radius: 999px;
+      background: #d8e1da;
+    }
+
+    .section {
+      border-color: #edf1ed;
+    }
+
+    .field,
+    .upload-box,
+    .layout-choice,
+    .side-selector,
+    .direction-item,
+    .stepper {
+      box-shadow: 0 3px 10px rgba(34, 53, 41, .025);
+    }
+
+    .project-card {
+      border-radius: var(--radius-lg);
+    }
+
+    .project-card-preview {
+      background:
+        linear-gradient(135deg, rgba(255,255,255,.72), rgba(230,236,230,.72)),
+        #edf1ed;
+    }
+
+    @media (max-width: 1180px) {
+      .main-layout {
+        grid-template-columns: 196px minmax(300px, 1fr) 318px;
+      }
+    }
+
+    @media (max-width: 920px) {
+      .main-layout {
+        grid-template-columns: minmax(0, 1fr) 306px;
+        grid-template-rows: 52px minmax(0, 1fr);
+      }
+
+      .stage::after {
+        inset: 12px;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .topbar {
+        height: 58px;
+        flex-basis: 58px;
+      }
+
+      .main-layout {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
+      }
+
+      .scene {
+        width: 100%;
+        height: min(55vh, 440px);
+        min-height: 220px;
+      }
+
+      .preview-side-labels {
+        top: 38px;
+        left: 8%;
+        right: 8%;
+        padding: 5px 8px;
+      }
+
+      .preview-side-labels span {
+        min-width: 72px;
+      }
+
+      .preview-hint {
+        max-width: 42%;
+        font-size: 8px;
+      }
+
+      .stage::after {
+        inset: 8px;
+        border-radius: 14px;
+      }
+
+      .stage-bottom {
+        bottom: 12px;
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 8px;
+        align-items: center;
+      }
+
+      .stage-pill {
+        grid-column: 1;
+        grid-row: 1;
+        justify-self: start;
+      }
+
+      .fold-toggle {
+        grid-column: 2;
+        grid-row: 1;
+        justify-self: end;
+      }
+
+      .preview-hint {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        max-width: none;
+        width: 100%;
+        padding: 5px 9px;
+        border: 1px solid rgba(104, 128, 112, .10);
+        border-radius: 8px;
+        background: rgba(255,255,255,.76);
+        text-align: left;
+      }
+
+      .mobile-nav {
+        box-shadow: 0 -10px 30px rgba(25,43,31,.10);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .fold-toggle.is-animating,
+      .fold-toggle.is-animating svg,
+      .upload-box.is-uploading,
+      .upload-box.is-uploading svg {
+        animation: none !important;
+      }
+    }
