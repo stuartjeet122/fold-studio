@@ -133,7 +133,7 @@
           <input id="projectInput" type="file" accept="application/json,.json" hidden>
           <button id="uploadBtn" class="upload-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></svg><b id="uploadTitle">Choose an image from your device</b><span>Browse or drop photos here · Multiple images supported</span></button>
           <div id="imageOptions" class="image-options hidden">
-            <div><label class="form-label">Image fit</label><div id="fitControl" class="segmented"><button data-fit="cover" class="active">Fill</button><button data-fit="contain">Fit</button></div></div>
+            <div><label class="form-label">Image fit</label><div id="fitControl" class="segmented"><button data-fit="cover" class="active" title="Fill the panel and crop the excess">Fill</button><button data-fit="contain" title="Show the full image inside the panel">Fit</button></div></div>
             <div class="range-row"><label for="imageScale">Scale</label><div class="range-control"><input id="imageScale" type="range" min="100" max="250" value="100"></div><output id="scaleOutput">100%</output></div>
             <div class="range-row"><label for="imageX">Horizontal</label><div class="range-control"><input id="imageX" type="range" min="0" max="100" value="50"></div><output id="xOutput">50%</output></div>
             <div class="range-row"><label for="imageY">Vertical</label><div class="range-control"><input id="imageY" type="range" min="0" max="100" value="50"></div><output id="yOutput">50%</output></div>

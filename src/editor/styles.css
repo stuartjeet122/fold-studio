@@ -229,7 +229,6 @@
       .print-grid.vertical .print-panel:not(:last-child) { border-right: .15mm dashed #dedfd9; }
       .print-grid.horizontal .print-panel:not(:last-child) { border-bottom: .15mm dashed #dedfd9; }
       .print-panel img { position: absolute; display: block; object-fit: cover; }
-      .print-panel img.contain { object-fit: contain; }
       .print-text { position: absolute; z-index: 2; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.15; transform: translate(-50%, -50%); }
       .crop-marks { position: absolute; inset: 0; pointer-events: none; }
       .trim-guide { position: absolute; left: var(--trim-left); top: var(--trim-top); width: var(--trim-width); height: var(--trim-height); box-sizing: border-box; border: .15mm dashed #e1e2dc; }

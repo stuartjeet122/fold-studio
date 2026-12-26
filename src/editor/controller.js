@@ -35,9 +35,8 @@ export function initializeEditor() {
       const historyByProject = new Map();
       const textFonts = ["Manrope", "DM Sans", "Georgia", "Arial", "Times New Roman", "Courier New"];
       const unitFactors = { cm: 1, mm: 0.1, in: 2.54, px: 2.54 / 96 };
-      function imageTransform(image) {
-        const scale = (image.scale || 100) / 100;
-        return "scale(" + scale * (image.flipX ? -1 : 1) + ", " + scale * (image.flipY ? -1 : 1) + ")";
+      function imageFlipTransform(image) {
+        return "scale(" + (image.flipX ? -1 : 1) + ", " + (image.flipY ? -1 : 1) + ")";
       }
 
       function newProject(name) {
@@ -896,11 +895,30 @@ export function initializeEditor() {
         }
       });
       updateExportEstimate();
-      function exportPdf() {
+      async function exportPdf() {
         const p = current();
-        const plan = exportLayoutPlan();
+        let plan = exportLayoutPlan();
+        if (!plan.capacity) { showToast("This card does not fit the selected paper."); return; }
+        const imageDimensionsForPrint = new Map();
+        let artworkImageBounds;
+        try {
+          const renderer = await import("./three-renderer");
+          artworkImageBounds = renderer.artworkImageBounds;
+          const artworks = p.images.concat(p.backImages).filter((image) => image && image.src);
+          await Promise.all(artworks.map(async (image) => {
+            imageDimensionsForPrint.set(image, await getImageDimensions(image));
+          }));
+        } catch (error) {
+          console.error("Could not prepare card artwork for printing.", error);
+          showToast("An image could not be prepared for printing.");
+          return;
+        }
+        if (current() !== p) return;
+        plan = exportLayoutPlan();
         if (!plan.capacity) { showToast("This card does not fit the selected paper."); return; }
         const copies = clamp(parseInt($("#copyCount").value, 10) || 1, 1, 999);
+        const panelWidthCm = p.orientation === "vertical" ? plan.cardWidthCm / p.count : plan.cardWidthCm;
+        const panelHeightCm = p.orientation === "vertical" ? plan.cardHeightCm : plan.cardHeightCm / p.count;
         let pageStyle = $("#printPageStyle");
         if (!pageStyle) { pageStyle = document.createElement("style"); pageStyle.id = "printPageStyle"; document.head.appendChild(pageStyle); }
         pageStyle.textContent = "@page { size: " + plan.size[0] + "cm " + plan.size[1] + "cm; margin: 0; }";
@@ -946,15 +964,26 @@ export function initializeEditor() {
             if (artwork && artwork.src) {
               const image = document.createElement("img");
               image.src = artwork.src;
-              image.className = artwork.fit === "contain" ? "contain" : "";
-              image.style.left = (i === 0 ? -plan.bleedCm : 0) + "cm";
-              image.style.top = -plan.bleedCm + "cm";
-              image.style.width = "calc(100% + " + ((i === 0 || i === p.count - 1 ? plan.bleedCm : 0) + plan.bleedCm) + "cm)";
-              image.style.height = "calc(100% + " + (plan.bleedCm * 2) + "cm)";
+              const dimensions = imageDimensionsForPrint.get(artwork);
               const imageX = artwork.x == null ? 50 : artwork.x;
               const printImageX = sideIsBack ? 100 - imageX : imageX;
-              image.style.objectPosition = printImageX + "% " + (artwork.y == null ? 50 : artwork.y) + "%";
-              image.style.transform = imageTransform(artwork);
+              const bounds = artworkImageBounds(
+                dimensions.width,
+                dimensions.height,
+                panelWidthCm,
+                panelHeightCm,
+                artwork.fit,
+                artwork.scale,
+                printImageX,
+                artwork.y,
+              );
+              const left = artwork.flipX ? panelWidthCm - bounds.left - bounds.width : bounds.left;
+              const top = artwork.flipY ? panelHeightCm - bounds.top - bounds.height : bounds.top;
+              image.style.left = left + "cm";
+              image.style.top = top + "cm";
+              image.style.width = bounds.width + "cm";
+              image.style.height = bounds.height + "cm";
+              image.style.transform = imageFlipTransform(artwork);
               panel.appendChild(image);
             }
             (texts[i] || []).forEach((layer) => {

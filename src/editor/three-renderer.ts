@@ -110,6 +110,30 @@ function darken(color: string): THREE.Color {
   return new THREE.Color(color).multiplyScalar(0.78);
 }
 
+export function artworkImageBounds(
+  sourceWidth: number,
+  sourceHeight: number,
+  targetWidth: number,
+  targetHeight: number,
+  fit: ArtworkImage["fit"],
+  scale: number | undefined,
+  x: number | undefined,
+  y: number | undefined,
+) {
+  const fitScale = fit === "contain"
+    ? Math.min(targetWidth / sourceWidth, targetHeight / sourceHeight)
+    : Math.max(targetWidth / sourceWidth, targetHeight / sourceHeight);
+  const imageScale = Math.max(1, scale || 100) / 100;
+  const width = sourceWidth * fitScale * imageScale;
+  const height = sourceHeight * fitScale * imageScale;
+  return {
+    left: (targetWidth - width) * ((x ?? 50) / 100),
+    top: (targetHeight - height) * ((y ?? 50) / 100),
+    width,
+    height,
+  };
+}
+
 function drawArtworkImage(
   context: CanvasRenderingContext2D,
   canvas: HTMLCanvasElement,
@@ -120,55 +144,26 @@ function drawArtworkImage(
   const sourceHeight = source.naturalHeight;
   if (!sourceWidth || !sourceHeight) return;
 
-  let drawWidth: number;
-  let drawHeight: number;
-  let drawX: number;
-  let drawY: number;
-  const scale = Math.max(1, image.scale || 100) / 100;
-
-  if (image.fit === "contain") {
-    const fit = Math.min(canvas.width / sourceWidth, canvas.height / sourceHeight);
-    drawWidth = sourceWidth * fit * scale;
-    drawHeight = sourceHeight * fit * scale;
-    drawX = (canvas.width - drawWidth) * ((image.x ?? 50) / 100);
-    drawY = (canvas.height - drawHeight) * ((image.y ?? 50) / 100);
-  } else {
-    const cropAspect = canvas.width / canvas.height;
-    let cropWidth = sourceWidth;
-    let cropHeight = sourceHeight;
-    if (sourceWidth / sourceHeight > cropAspect) cropWidth = sourceHeight * cropAspect;
-    else cropHeight = sourceWidth / cropAspect;
-    cropWidth /= scale;
-    cropHeight /= scale;
-    const sourceX = (sourceWidth - cropWidth) * ((image.x ?? 50) / 100);
-    const sourceY = (sourceHeight - cropHeight) * ((image.y ?? 50) / 100);
-    context.save();
-    context.translate(canvas.width / 2, canvas.height / 2);
-    context.scale(image.flipX ? -1 : 1, image.flipY ? -1 : 1);
-    context.drawImage(
-      source,
-      sourceX,
-      sourceY,
-      cropWidth,
-      cropHeight,
-      -canvas.width / 2,
-      -canvas.height / 2,
-      canvas.width,
-      canvas.height,
-    );
-    context.restore();
-    return;
-  }
+  const bounds = artworkImageBounds(
+    sourceWidth,
+    sourceHeight,
+    canvas.width,
+    canvas.height,
+    image.fit,
+    image.scale,
+    image.x,
+    image.y,
+  );
 
   context.save();
   context.translate(canvas.width / 2, canvas.height / 2);
   context.scale(image.flipX ? -1 : 1, image.flipY ? -1 : 1);
   context.drawImage(
     source,
-    drawX - canvas.width / 2,
-    drawY - canvas.height / 2,
-    drawWidth,
-    drawHeight,
+    bounds.left - canvas.width / 2,
+    bounds.top - canvas.height / 2,
+    bounds.width,
+    bounds.height,
   );
   context.restore();
 }
