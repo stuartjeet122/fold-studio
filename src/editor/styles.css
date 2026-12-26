@@ -224,9 +224,9 @@
       .print-sheet:last-child { break-after: auto; page-break-after: auto; }
       .print-grid { display: grid; position: absolute; }
       .print-panel { min-width: 0; min-height: 0; overflow: hidden; position: relative; background: white; }
-      .print-layout { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; justify-content: center; align-content: center; }
+      .print-layout { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
       .print-back .print-layout { transform: translate(-50%, -50%) rotate(180deg); }
-      .print-tile { position: relative; overflow: hidden; page-break-inside: avoid; }
+      .print-tile { position: absolute; overflow: hidden; page-break-inside: avoid; }
       .print-grid.vertical .print-panel:not(:last-child) { border-right: .15mm dashed #dedfd9; }
       .print-grid.horizontal .print-panel:not(:last-child) { border-bottom: .15mm dashed #dedfd9; }
       .print-panel img { position: absolute; display: block; object-fit: cover; }

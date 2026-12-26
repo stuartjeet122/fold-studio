@@ -301,6 +301,7 @@ export function initializeEditor() {
         renderTextEditor(p);
         renderFoldDirections(p);
         updateHistoryButtons();
+        updateExportEstimate();
       }
       function renderLibrary() {
         els.projectList.innerHTML = "";
@@ -857,21 +858,26 @@ export function initializeEditor() {
       function exportLayoutPlan() {
         const p = current();
         const paper = { a4: [21, 29.7], letter: [21.59, 27.94], a3: [29.7, 42] };
-        const size = paper[$("#paperSize").value] || paper.a4;
+        const paperSize = paper[$("#paperSize").value] || paper.a4;
         const bleedCm = clamp(Number($("#bleedAmount").value) || 0, 0, 10) / 10;
         const cardWidthCm = p.width * unitFactors[p.unit];
         const cardHeightCm = p.height * unitFactors[p.unit];
         const tileWidthCm = cardWidthCm + bleedCm * 2;
         const tileHeightCm = cardHeightCm + bleedCm * 2;
-        const usableWidth = size[0] - 1;
-        const usableHeight = size[1] - 1;
+        const marginCm = 0.5;
         const requestedColumns = parseInt($("#layoutColumns").value, 10) || 0;
         const requestedRows = parseInt($("#layoutRows").value, 10) || 0;
-        const maxColumns = Math.max(0, Math.floor((usableWidth + 0.001) / tileWidthCm));
-        const maxRows = Math.max(0, Math.floor((usableHeight + 0.001) / tileHeightCm));
-        const columns = requestedColumns ? Math.min(requestedColumns, maxColumns) : maxColumns;
-        const rows = requestedRows ? Math.min(requestedRows, maxRows) : maxRows;
-        return { size, bleedCm, tileWidthCm, tileHeightCm, cardWidthCm, cardHeightCm, columns, rows, capacity: columns * rows };
+        const candidates = [paperSize, [paperSize[1], paperSize[0]]].map((size) => {
+          const usableWidth = size[0] - marginCm * 2;
+          const usableHeight = size[1] - marginCm * 2;
+          const maxColumns = Math.max(0, Math.floor((usableWidth + 0.001) / tileWidthCm));
+          const maxRows = Math.max(0, Math.floor((usableHeight + 0.001) / tileHeightCm));
+          const columns = requestedColumns ? Math.min(requestedColumns, maxColumns) : maxColumns;
+          const rows = requestedRows ? Math.min(requestedRows, maxRows) : maxRows;
+          return { size, columns, rows, capacity: columns * rows, usableWidthCm: usableWidth, usableHeightCm: usableHeight };
+        });
+        const bestFit = candidates[1].capacity > candidates[0].capacity ? candidates[1] : candidates[0];
+        return { ...bestFit, marginCm, bleedCm, tileWidthCm, tileHeightCm, cardWidthCm, cardHeightCm };
       }
       function updateExportEstimate() {
         if (!$("#paperSize") || !$("#copyCount")) return;
@@ -880,7 +886,7 @@ export function initializeEditor() {
         const copies = clamp(parseInt($("#copyCount").value, 10) || 1, 1, 999);
         const sides = plan.capacity ? Math.ceil(copies / plan.capacity) : 0;
         $("#exportPageEstimate").textContent = plan.capacity
-          ? copies + (copies === 1 ? " copy" : " copies") + " → " + (sides * 2) + " PDF pages (" + plan.columns + " × " + plan.rows + " per side). Print at Actual size; back pages rotate 180° with mirrored horizontal crops."
+          ? copies + (copies === 1 ? " copy" : " copies") + " → " + (sides * 2) + " PDF pages (" + plan.columns + " × " + plan.rows + " per side, " + (plan.size[0] > plan.size[1] ? "landscape" : "portrait") + "). Auto-fit maximizes cards per page; every page is centered with 5 mm minimum margins. Print at Actual size; back pages rotate 180° with mirrored horizontal crops."
           : "The card is too large for this paper and bleed setting.";
       }
       ["paperSize", "bleedAmount", "copyCount", "layoutColumns", "layoutRows"].forEach((id) => {
@@ -902,15 +908,21 @@ export function initializeEditor() {
         els.printRoot.innerHTML = "";
         const batches = Math.ceil(copies / plan.capacity);
         const includeMarks = $("#cropMarks").checked;
-        const addTile = (layout, sideIsBack, copyIndex) => {
+        const addTile = (layout, sideIsBack, copyIndex, batchCount, layoutRows) => {
           const tile = document.createElement("div");
           tile.className = "print-tile";
           tile.style.width = plan.tileWidthCm + "cm";
           tile.style.height = plan.tileHeightCm + "cm";
           const row = Math.floor(copyIndex / plan.columns);
-          const column = copyIndex % plan.columns;
-          tile.style.gridRow = String(sideIsBack ? plan.rows - row : row + 1);
-          tile.style.gridColumn = String(sideIsBack ? plan.columns - column : column + 1);
+          const rowCount = Math.min(plan.columns, batchCount - row * plan.columns);
+          const column = (plan.columns - rowCount) / 2 + copyIndex % plan.columns;
+          const centeredRow = (plan.rows - layoutRows) / 2 + row;
+          const columnStep = plan.columns > 1 ? (plan.usableWidthCm - plan.tileWidthCm) / (plan.columns - 1) : 0;
+          const rowStep = plan.rows > 1 ? (plan.usableHeightCm - plan.tileHeightCm) / (plan.rows - 1) : 0;
+          const left = plan.columns > 1 ? column * columnStep : (plan.usableWidthCm - plan.tileWidthCm) / 2;
+          const top = plan.rows > 1 ? centeredRow * rowStep : (plan.usableHeightCm - plan.tileHeightCm) / 2;
+          tile.style.left = Math.max(0, sideIsBack ? plan.usableWidthCm - left - plan.tileWidthCm : left) + "cm";
+          tile.style.top = Math.max(0, sideIsBack ? plan.usableHeightCm - top - plan.tileHeightCm : top) + "cm";
           tile.style.setProperty("--trim-left", plan.bleedCm + "cm");
           tile.style.setProperty("--trim-top", plan.bleedCm + "cm");
           tile.style.setProperty("--trim-width", plan.cardWidthCm + "cm");
@@ -986,12 +998,11 @@ export function initializeEditor() {
             sheet.style.height = plan.size[1] + "cm";
             const layout = document.createElement("div");
             layout.className = "print-layout";
-            layout.style.gridTemplateColumns = "repeat(" + plan.columns + ", " + plan.tileWidthCm + "cm)";
-            layout.style.gridTemplateRows = "repeat(" + plan.rows + ", " + plan.tileHeightCm + "cm)";
-            layout.style.width = (plan.columns * plan.tileWidthCm) + "cm";
-            layout.style.height = (plan.rows * plan.tileHeightCm) + "cm";
             const count = Math.min(plan.capacity, copies - batch * plan.capacity);
-            for (let i = 0; i < count; i++) addTile(layout, sideIsBack, i);
+            const layoutRows = Math.ceil(count / plan.columns);
+            layout.style.width = plan.usableWidthCm + "cm";
+            layout.style.height = plan.usableHeightCm + "cm";
+            for (let i = 0; i < count; i++) addTile(layout, sideIsBack, i, count, layoutRows);
             sheet.appendChild(layout);
             els.printRoot.appendChild(sheet);
           });
