@@ -798,7 +798,7 @@ export function initializeEditor() {
         const copies = clamp(parseInt($("#copyCount").value, 10) || 1, 1, 999);
         const sides = plan.capacity ? Math.ceil(copies / plan.capacity) : 0;
         $("#exportPageEstimate").textContent = plan.capacity
-          ? copies + (copies === 1 ? " copy" : " copies") + " → " + (sides * 2) + " PDF pages (" + plan.columns + " × " + plan.rows + " per side)."
+          ? copies + (copies === 1 ? " copy" : " copies") + " → " + (sides * 2) + " PDF pages (" + plan.columns + " × " + plan.rows + " per side). Print at Actual size; duplex: flip on long edge."
           : "The card is too large for this paper and bleed setting.";
       }
       ["paperSize", "bleedAmount", "copyCount", "layoutColumns", "layoutRows"].forEach((id) => {
@@ -820,11 +820,15 @@ export function initializeEditor() {
         els.printRoot.innerHTML = "";
         const batches = Math.ceil(copies / plan.capacity);
         const includeMarks = $("#cropMarks").checked;
-        const addTile = (layout, sideIsBack) => {
+        const addTile = (layout, sideIsBack, copyIndex) => {
           const tile = document.createElement("div");
           tile.className = "print-tile";
           tile.style.width = plan.tileWidthCm + "cm";
           tile.style.height = plan.tileHeightCm + "cm";
+          if (sideIsBack) {
+            tile.style.gridRow = String(Math.floor(copyIndex / plan.columns) + 1);
+            tile.style.gridColumn = String(plan.columns - (copyIndex % plan.columns));
+          }
           tile.style.setProperty("--trim-left", plan.bleedCm + "cm");
           tile.style.setProperty("--trim-top", plan.bleedCm + "cm");
           tile.style.setProperty("--trim-width", plan.cardWidthCm + "cm");
@@ -877,6 +881,9 @@ export function initializeEditor() {
           if (includeMarks) {
             const marks = document.createElement("div");
             marks.className = "crop-marks";
+            const guide = document.createElement("span");
+            guide.className = "trim-guide";
+            marks.appendChild(guide);
             ["tl", "tr", "bl", "br"].forEach((corner) => {
               const mark = document.createElement("span");
               mark.className = "crop-corner " + corner;
@@ -899,7 +906,7 @@ export function initializeEditor() {
             layout.style.width = (plan.columns * plan.tileWidthCm) + "cm";
             layout.style.height = (plan.rows * plan.tileHeightCm) + "cm";
             const count = Math.min(plan.capacity, copies - batch * plan.capacity);
-            for (let i = 0; i < count; i++) addTile(layout, sideIsBack);
+            for (let i = 0; i < count; i++) addTile(layout, sideIsBack, i);
             sheet.appendChild(layout);
             els.printRoot.appendChild(sheet);
           });

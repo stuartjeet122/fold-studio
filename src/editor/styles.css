@@ -226,24 +226,25 @@
       .print-panel { min-width: 0; min-height: 0; overflow: hidden; position: relative; background: white; }
       .print-layout { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; justify-content: center; align-content: center; }
       .print-tile { position: relative; overflow: hidden; page-break-inside: avoid; }
-      .print-grid.vertical .print-panel:not(:last-child) { border-right: .15mm dashed #aaa; }
-      .print-grid.horizontal .print-panel:not(:last-child) { border-bottom: .15mm dashed #aaa; }
+      .print-grid.vertical .print-panel:not(:last-child) { border-right: .15mm dashed #dedfd9; }
+      .print-grid.horizontal .print-panel:not(:last-child) { border-bottom: .15mm dashed #dedfd9; }
       .print-panel img { position: absolute; display: block; object-fit: cover; }
       .print-panel img.contain { object-fit: contain; }
       .print-text { position: absolute; z-index: 2; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.15; transform: translate(-50%, -50%); }
       .crop-marks { position: absolute; inset: 0; pointer-events: none; }
+      .trim-guide { position: absolute; left: var(--trim-left); top: var(--trim-top); width: var(--trim-width); height: var(--trim-height); box-sizing: border-box; border: .15mm dashed #e1e2dc; }
       .crop-corner { position: absolute; }
-      .crop-corner i, .crop-corner b { display: block; position: absolute; background: #333; }
-      .crop-corner i { width: 4mm; height: .15mm; }
-      .crop-corner b { width: .15mm; height: 4mm; }
+      .crop-corner i, .crop-corner b { display: block; position: absolute; background: #d4d6cf; }
+      .crop-corner i { width: 2mm; height: .12mm; }
+      .crop-corner b { width: .12mm; height: 2mm; }
       .crop-corner.tl { left: var(--trim-left); top: var(--trim-top); }
       .crop-corner.tr { left: calc(var(--trim-left) + var(--trim-width)); top: var(--trim-top); }
       .crop-corner.bl { left: var(--trim-left); top: calc(var(--trim-top) + var(--trim-height)); }
       .crop-corner.br { left: calc(var(--trim-left) + var(--trim-width)); top: calc(var(--trim-top) + var(--trim-height)); }
-      .crop-corner.tl i, .crop-corner.bl i { right: 1mm; }
-      .crop-corner.tr i, .crop-corner.br i { left: 1mm; }
-      .crop-corner.tl b, .crop-corner.tr b { bottom: 1mm; }
-      .crop-corner.bl b, .crop-corner.br b { top: 1mm; }
+      .crop-corner.tl i, .crop-corner.bl i { right: .5mm; }
+      .crop-corner.tr i, .crop-corner.br i { left: .5mm; }
+      .crop-corner.tl b, .crop-corner.tr b { bottom: .5mm; }
+      .crop-corner.bl b, .crop-corner.br b { top: .5mm; }
     }
 
     @media (max-width: 1100px) {
