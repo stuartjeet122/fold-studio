@@ -214,17 +214,18 @@
 
     .print-root { display: none; }
     @media print {
-      @page { margin: 0; }
-      html, body { width: auto; height: auto; overflow: visible; }
-      body { background: white; }
+      @page { margin: 0; background: #fff; }
+      html, body { width: auto; height: auto; overflow: visible; background: #fff !important; }
+      body { background: #fff !important; }
       .app-shell { display: none !important; }
-      .print-root { display: block; }
-      .print-sheet { display: block; position: relative; width: 100%; height: 100%; box-sizing: border-box; padding: 0; overflow: hidden; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      .print-root { display: block; background: #fff !important; }
+      .print-sheet { display: block; position: relative; width: 100%; height: 100%; box-sizing: border-box; padding: 0; overflow: hidden; background: #fff !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
       .print-sheet:not(:last-child) { break-after: page; page-break-after: always; }
       .print-sheet:last-child { break-after: auto; page-break-after: auto; }
       .print-grid { display: grid; position: absolute; }
       .print-panel { min-width: 0; min-height: 0; overflow: hidden; position: relative; background: white; }
       .print-layout { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; justify-content: center; align-content: center; }
+      .print-back .print-layout { transform: translate(-50%, -50%) rotate(180deg); }
       .print-tile { position: relative; overflow: hidden; page-break-inside: avoid; }
       .print-grid.vertical .print-panel:not(:last-child) { border-right: .15mm dashed #dedfd9; }
       .print-grid.horizontal .print-panel:not(:last-child) { border-bottom: .15mm dashed #dedfd9; }

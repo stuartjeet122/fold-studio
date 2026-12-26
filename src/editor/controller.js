@@ -880,7 +880,7 @@ export function initializeEditor() {
         const copies = clamp(parseInt($("#copyCount").value, 10) || 1, 1, 999);
         const sides = plan.capacity ? Math.ceil(copies / plan.capacity) : 0;
         $("#exportPageEstimate").textContent = plan.capacity
-          ? copies + (copies === 1 ? " copy" : " copies") + " → " + (sides * 2) + " PDF pages (" + plan.columns + " × " + plan.rows + " per side). Print at Actual size; duplex: flip on long edge."
+          ? copies + (copies === 1 ? " copy" : " copies") + " → " + (sides * 2) + " PDF pages (" + plan.columns + " × " + plan.rows + " per side). Print at Actual size; back pages are rotated 180°."
           : "The card is too large for this paper and bleed setting.";
       }
       ["paperSize", "bleedAmount", "copyCount", "layoutColumns", "layoutRows"].forEach((id) => {
@@ -907,10 +907,10 @@ export function initializeEditor() {
           tile.className = "print-tile";
           tile.style.width = plan.tileWidthCm + "cm";
           tile.style.height = plan.tileHeightCm + "cm";
-          if (sideIsBack) {
-            tile.style.gridRow = String(Math.floor(copyIndex / plan.columns) + 1);
-            tile.style.gridColumn = String(plan.columns - (copyIndex % plan.columns));
-          }
+          const row = Math.floor(copyIndex / plan.columns);
+          const column = copyIndex % plan.columns;
+          tile.style.gridRow = String(sideIsBack ? plan.rows - row : row + 1);
+          tile.style.gridColumn = String(sideIsBack ? plan.columns - column : column + 1);
           tile.style.setProperty("--trim-left", plan.bleedCm + "cm");
           tile.style.setProperty("--trim-top", plan.bleedCm + "cm");
           tile.style.setProperty("--trim-width", plan.cardWidthCm + "cm");
@@ -979,12 +979,13 @@ export function initializeEditor() {
         for (let batch = 0; batch < batches; batch++) {
           [false, true].forEach((sideIsBack) => {
             const sheet = document.createElement("section");
-            sheet.className = "print-sheet";
+            sheet.className = "print-sheet" + (sideIsBack ? " print-back" : "");
             sheet.style.width = plan.size[0] + "cm";
             sheet.style.height = plan.size[1] + "cm";
             const layout = document.createElement("div");
             layout.className = "print-layout";
             layout.style.gridTemplateColumns = "repeat(" + plan.columns + ", " + plan.tileWidthCm + "cm)";
+            layout.style.gridTemplateRows = "repeat(" + plan.rows + ", " + plan.tileHeightCm + "cm)";
             layout.style.width = (plan.columns * plan.tileWidthCm) + "cm";
             layout.style.height = (plan.rows * plan.tileHeightCm) + "cm";
             const count = Math.min(plan.capacity, copies - batch * plan.capacity);
