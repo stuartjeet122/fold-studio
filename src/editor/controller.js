@@ -880,7 +880,7 @@ export function initializeEditor() {
         const copies = clamp(parseInt($("#copyCount").value, 10) || 1, 1, 999);
         const sides = plan.capacity ? Math.ceil(copies / plan.capacity) : 0;
         $("#exportPageEstimate").textContent = plan.capacity
-          ? copies + (copies === 1 ? " copy" : " copies") + " → " + (sides * 2) + " PDF pages (" + plan.columns + " × " + plan.rows + " per side). Print at Actual size; back pages are rotated 180°."
+          ? copies + (copies === 1 ? " copy" : " copies") + " → " + (sides * 2) + " PDF pages (" + plan.columns + " × " + plan.rows + " per side). Print at Actual size; back pages rotate 180° with mirrored horizontal crops."
           : "The card is too large for this paper and bleed setting.";
       }
       ["paperSize", "bleedAmount", "copyCount", "layoutColumns", "layoutRows"].forEach((id) => {
@@ -940,7 +940,9 @@ export function initializeEditor() {
               image.style.top = -plan.bleedCm + "cm";
               image.style.width = "calc(100% + " + ((i === 0 || i === p.count - 1 ? plan.bleedCm : 0) + plan.bleedCm) + "cm)";
               image.style.height = "calc(100% + " + (plan.bleedCm * 2) + "cm)";
-              image.style.objectPosition = (artwork.x == null ? 50 : artwork.x) + "% " + (artwork.y == null ? 50 : artwork.y) + "%";
+              const imageX = artwork.x == null ? 50 : artwork.x;
+              const printImageX = sideIsBack ? 100 - imageX : imageX;
+              image.style.objectPosition = printImageX + "% " + (artwork.y == null ? 50 : artwork.y) + "%";
               image.style.transform = imageTransform(artwork);
               panel.appendChild(image);
             }
