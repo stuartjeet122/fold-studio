@@ -30,9 +30,15 @@ export function initializeEditor() {
       let cardRenderer;
       let rendererLoad;
       let disposed = false;
+      const imageDimensions = new WeakMap();
+      const autoPanScales = new WeakMap();
       const historyByProject = new Map();
       const textFonts = ["Manrope", "DM Sans", "Georgia", "Arial", "Times New Roman", "Courier New"];
       const unitFactors = { cm: 1, mm: 0.1, in: 2.54, px: 2.54 / 96 };
+      function imageTransform(image) {
+        const scale = (image.scale || 100) / 100;
+        return "scale(" + scale * (image.flipX ? -1 : 1) + ", " + scale * (image.flipY ? -1 : 1) + ")";
+      }
 
       function newProject(name) {
         return {
@@ -481,6 +487,82 @@ export function initializeEditor() {
         document.querySelectorAll("#fitControl button").forEach((button) => button.classList.toggle("active", button.dataset.fit === (image.fit || "cover")));
         $("#flipImageHorizontal").classList.toggle("active", !!image.flipX);
         $("#flipImageVertical").classList.toggle("active", !!image.flipY);
+      }
+      function getImageDimensions(image) {
+        let dimensions = imageDimensions.get(image);
+        if (dimensions) return dimensions;
+        dimensions = new Promise((resolve, reject) => {
+          const source = new Image();
+          source.onload = () => resolve({ width: source.naturalWidth, height: source.naturalHeight });
+          source.onerror = () => reject(new Error("Could not read image dimensions."));
+          source.src = image.src;
+          if (source.complete && source.naturalWidth) {
+            resolve({ width: source.naturalWidth, height: source.naturalHeight });
+          }
+        });
+        imageDimensions.set(image, dimensions);
+        return dimensions;
+      }
+      function requiredPanScale(position) {
+        const distanceFromCenter = Math.abs(position - 50) / 50;
+        return Math.ceil(100 / (1 - distanceFromCenter * 0.2));
+      }
+      async function updateImagePosition(axis) {
+        const p = current();
+        const images = activeImages(p);
+        const index = p.selected;
+        const image = images[index];
+        if (!image) return;
+        const currentScale = Number(image.scale) || 100;
+        const positionControl = axis === "x" ? els.imageX : els.imageY;
+        let canAutoPan = false;
+        if (
+          image.fit !== "contain" &&
+          Number(positionControl.value) !== 50 &&
+          (currentScale <= 100 || autoPanScales.has(image))
+        ) {
+          try {
+            const dimensions = await getImageDimensions(image);
+            if (current() !== p || activeImages(p) !== images || images[index] !== image) return;
+            const panelWidth = p.orientation === "vertical" ? p.width / p.count : p.width;
+            const panelHeight = p.orientation === "vertical" ? p.height : p.height / p.count;
+            const panelAspect = panelWidth / panelHeight;
+            const imageAspect = dimensions.width / dimensions.height;
+            canAutoPan = Number(positionControl.value) !== 50 &&
+              (axis === "y" ? imageAspect >= panelAspect : imageAspect <= panelAspect);
+          } catch (error) {
+            console.error("Could not determine image dimensions for crop adjustment.", error);
+            showToast("Could not adjust the image crop.");
+            return;
+          }
+        }
+        const position = Number(positionControl.value);
+        const autoPan = autoPanScales.get(image);
+        if (autoPan && image.scale === autoPan.scale) {
+          if (position === 50) delete autoPan.axes[axis];
+          else if (canAutoPan || autoPan.axes[axis] != null) autoPan.axes[axis] = requiredPanScale(position);
+          const requiredScales = Object.values(autoPan.axes);
+          if (requiredScales.length) {
+            image.scale = Math.max(autoPan.baseScale, ...requiredScales);
+            autoPan.scale = image.scale;
+          } else {
+            image.scale = autoPan.baseScale;
+            autoPanScales.delete(image);
+          }
+        } else if (canAutoPan && currentScale <= 100) {
+          const baseScale = currentScale;
+          image.scale = requiredPanScale(position);
+          autoPanScales.set(image, {
+            baseScale,
+            scale: image.scale,
+            axes: { [axis]: image.scale },
+          });
+        }
+        image.x = Number(els.imageX.value);
+        image.y = Number(els.imageY.value);
+        save("group");
+        renderPanels(p);
+        syncImageControls(p);
       }
       function renderFoldDirections(p) {
         els.directionList.innerHTML = "";
@@ -961,7 +1043,7 @@ export function initializeEditor() {
           setSaveStatus("Server unavailable · local only", "error");
           try {
             const local = JSON.parse(localStorage.getItem("fold-studio-projects") || "null");
-            if (Array.isArray(local.projects) && local.projects.length) {
+            if (local && Array.isArray(local.projects) && local.projects.length) {
               projects = local.projects.map(normalizeProject);
               activeId = projects[0].id;
             }
@@ -1079,11 +1161,15 @@ export function initializeEditor() {
         els.imageInput.value = "";
       });
       $("#removeImageBtn").addEventListener("click", () => { activeImages(current())[current().selected] = null; changed(); });
-      [els.imageScale, els.imageX, els.imageY].forEach((input) => input.addEventListener("input", () => {
+      els.imageScale.addEventListener("input", () => {
         const p = current(); const image = activeImages(p)[p.selected]; if (!image) return;
-        image.scale = Number(els.imageScale.value); image.x = Number(els.imageX.value); image.y = Number(els.imageY.value);
+        image.scale = Number(els.imageScale.value);
+        autoPanScales.delete(image);
+        image.x = Number(els.imageX.value); image.y = Number(els.imageY.value);
         save("group"); renderPanels(p); syncImageControls(p);
-      }));
+      });
+      els.imageX.addEventListener("input", () => updateImagePosition("x"));
+      els.imageY.addEventListener("input", () => updateImagePosition("y"));
       document.querySelectorAll("#fitControl button").forEach((button) => button.addEventListener("click", () => {
         const image = activeImages(current())[current().selected]; if (!image) return;
         image.fit = button.dataset.fit; save(); render();
