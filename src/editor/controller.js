@@ -867,17 +867,16 @@ export function initializeEditor() {
         const marginCm = 0.5;
         const requestedColumns = parseInt($("#layoutColumns").value, 10) || 0;
         const requestedRows = parseInt($("#layoutRows").value, 10) || 0;
-        const candidates = [paperSize, [paperSize[1], paperSize[0]]].map((size) => {
-          const usableWidth = size[0] - marginCm * 2;
-          const usableHeight = size[1] - marginCm * 2;
-          const maxColumns = Math.max(0, Math.floor((usableWidth + 0.001) / tileWidthCm));
-          const maxRows = Math.max(0, Math.floor((usableHeight + 0.001) / tileHeightCm));
-          const columns = requestedColumns ? Math.min(requestedColumns, maxColumns) : maxColumns;
-          const rows = requestedRows ? Math.min(requestedRows, maxRows) : maxRows;
-          return { size, columns, rows, capacity: columns * rows, usableWidthCm: usableWidth, usableHeightCm: usableHeight };
-        });
-        const bestFit = candidates[1].capacity > candidates[0].capacity ? candidates[1] : candidates[0];
-        return { ...bestFit, marginCm, bleedCm, tileWidthCm, tileHeightCm, cardWidthCm, cardHeightCm };
+        const usableWidth = paperSize[0] - marginCm * 2;
+        const usableHeight = paperSize[1] - marginCm * 2;
+        const maxColumns = Math.max(0, Math.floor((usableWidth + 0.001) / tileWidthCm));
+        const maxRows = Math.max(0, Math.floor((usableHeight + 0.001) / tileHeightCm));
+        const columns = requestedColumns ? Math.min(requestedColumns, maxColumns) : maxColumns;
+        const rows = requestedRows ? Math.min(requestedRows, maxRows) : maxRows;
+        return {
+          size: paperSize, marginCm, bleedCm, tileWidthCm, tileHeightCm, cardWidthCm, cardHeightCm,
+          columns, rows, capacity: columns * rows, usableWidthCm: usableWidth, usableHeightCm: usableHeight
+        };
       }
       function updateExportEstimate() {
         if (!$("#paperSize") || !$("#copyCount")) return;
@@ -886,7 +885,7 @@ export function initializeEditor() {
         const copies = clamp(parseInt($("#copyCount").value, 10) || 1, 1, 999);
         const sides = plan.capacity ? Math.ceil(copies / plan.capacity) : 0;
         $("#exportPageEstimate").textContent = plan.capacity
-          ? copies + (copies === 1 ? " copy" : " copies") + " → " + (sides * 2) + " PDF pages (" + plan.columns + " × " + plan.rows + " per side, " + (plan.size[0] > plan.size[1] ? "landscape" : "portrait") + "). Auto-fit maximizes cards per page; every page is centered with 5 mm minimum margins. Print at Actual size; back pages rotate 180° with mirrored horizontal crops."
+          ? copies + (copies === 1 ? " copy" : " copies") + " → " + (sides * 2) + " PDF pages (" + plan.columns + " × " + plan.rows + " per side, portrait). Auto-fit maximizes cards per page; every page is centered with 5 mm margins. Front and back keep the same card orientation and positions; back image crops are mirrored horizontally."
           : "The card is too large for this paper and bleed setting.";
       }
       ["paperSize", "bleedAmount", "copyCount", "layoutColumns", "layoutRows"].forEach((id) => {
@@ -921,8 +920,8 @@ export function initializeEditor() {
           const rowStep = plan.rows > 1 ? (plan.usableHeightCm - plan.tileHeightCm) / (plan.rows - 1) : 0;
           const left = plan.columns > 1 ? column * columnStep : (plan.usableWidthCm - plan.tileWidthCm) / 2;
           const top = plan.rows > 1 ? centeredRow * rowStep : (plan.usableHeightCm - plan.tileHeightCm) / 2;
-          tile.style.left = Math.max(0, sideIsBack ? plan.usableWidthCm - left - plan.tileWidthCm : left) + "cm";
-          tile.style.top = Math.max(0, sideIsBack ? plan.usableHeightCm - top - plan.tileHeightCm : top) + "cm";
+          tile.style.left = Math.max(0, left) + "cm";
+          tile.style.top = Math.max(0, top) + "cm";
           tile.style.setProperty("--trim-left", plan.bleedCm + "cm");
           tile.style.setProperty("--trim-top", plan.bleedCm + "cm");
           tile.style.setProperty("--trim-width", plan.cardWidthCm + "cm");
